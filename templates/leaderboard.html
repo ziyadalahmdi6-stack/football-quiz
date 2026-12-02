@@ -1,0 +1,166 @@
+{% extends "base.html" %}
+{% block title %}لوحة المتصدرين - لمّة الأبطال{% endblock %}
+
+{% block content %}
+<section class="card leaderboard-card">
+  <div class="section-head">
+    <div>
+      <h1>🏆 لوحة المتصدرين</h1>
+      <p class="muted">عرض 10 لاعبين في كل مجموعة — يتم تحديث الترتيب تلقائياً كل 5 ثوانٍ</p>
+    </div>
+    <div class="inline-form">
+      <span class="badge badge-points">👥 {{ players|length }} لاعب • 10 لكل صفحة</span>
+      <button type="button" class="btn btn-outline btn-sm" id="refresh-board-btn">🔄 تحديث الآن</button>
+    </div>
+  </div>
+
+  <div class="lb-controls-bar" id="lb-controls-bar">
+    <div class="lb-hscroll-hint muted small-note">🖱️ استخدم عجلة الماوس أو السحب للتنقل أفقياً بين الصفوف</div>
+    <div class="lb-nav-actions">
+      <button type="button" class="btn btn-outline btn-xs" id="lb-prev-btn" title="المجموعة السابقة">▶ السابق</button>
+      <div class="lb-page-pills" id="lb-page-pills"></div>
+      <button type="button" class="btn btn-outline btn-xs" id="lb-next-btn" title="المجموعة التالية">التالي ◀</button>
+    </div>
+  </div>
+
+  {% set chunks = players|batch(10)|list %}
+  <div
+    class="lb-hscroll-viewport {% if chunks|length > 1 %}has-multi{% endif %}"
+    id="leaderboard-viewport"
+    data-page-size="10"
+    tabindex="0"
+    aria-label="قائمة المتصدرين القابلة للتمرير أفقياً"
+  >
+    {% for group in chunks %}
+    {% set g_start = loop.index0 * 10 + 1 %}
+    {% set g_end = g_start + group|length - 1 %}
+    <div class="lb-page-panel" data-lb-page="{{ loop.index0 }}">
+      <div class="lb-page-head">
+        <span class="badge badge-category">المراكز #{{ g_start }} إلى #{{ g_end }}</span>
+        <span class="muted small-note">{{ group|length }} / 10 أسماء</span>
+      </div>
+      <div class="table-wrap" style="margin-top:0.35rem;">
+        <table class="data-table leaderboard-table" {% if loop.first %}id="leaderboard-table"{% endif %}>
+          <thead>
+            <tr>
+              <th>الترتيب</th>
+              <th>اللاعب</th>
+              <th>النقاط</th>
+              <th>نقاط الضرب</th>
+              <th>صح</th>
+              <th>غلط</th>
+              <th>أفضل سلسلة</th>
+              <th>التقدم</th>
+            </tr>
+          </thead>
+          <tbody {% if loop.first %}id="leaderboard-body"{% endif %}>
+            {% for p in group %}
+            <tr class="{% if g.user and p.id == g.user['id'] %}highlight-row{% endif %}">
+              <td>
+                {% if p.rank == 1 %}🥇
+                {% elif p.rank == 2 %}🥈
+                {% elif p.rank == 3 %}🥉
+                {% else %}#{{ p.rank }}
+                {% endif %}
+              </td>
+              <td>
+                <strong>{{ p.username }}</strong>
+                {% if p.role_badge %}<span class="role-chip {{ 'role-gold' if p.role_is_gold else 'role-mod' }}">{{ p.role_badge }}</span>{% endif %}
+              </td>
+              <td><span class="gold bold">{{ p.score }}</span></td>
+              <td><span class="badge badge-points">✖️➗ {{ p.math_points }}</span></td>
+              <td class="emerald bold">{{ p.correct_count }}</td>
+              <td class="red bold">{{ p.wrong_count }}</td>
+              <td>{{ p.best_streak }} 🔥</td>
+              <td>{{ p.answered_count }} / {{ p.total_questions }} ({{ p.progress_pct }}%)</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+    {% else %}
+    <div class="lb-page-panel" data-lb-page="0">
+      <div class="table-wrap">
+        <table class="data-table leaderboard-table" id="leaderboard-table">
+          <thead>
+            <tr>
+              <th>الترتيب</th>
+              <th>اللاعب</th>
+              <th>النقاط</th>
+              <th>نقاط الضرب</th>
+              <th>صح</th>
+              <th>غلط</th>
+              <th>أفضل سلسلة</th>
+              <th>التقدم</th>
+            </tr>
+          </thead>
+          <tbody id="leaderboard-body">
+            <tr>
+              <td colspan="8" class="empty-cell">لا يوجد لاعبون مسجلون بعد.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+</section>
+
+<section class="card leaderboard-card" id="snake-leaderboard-section" style="margin-top:1.15rem;">
+  <div class="section-head">
+    <div>
+      <h2>🐍 متصدرو ثعبان النوكيا</h2>
+      <p class="muted small-note">أعلى النقاط المسجلة في لعبة ثعبان النوكيا (مرتبة تلقائياً)</p>
+    </div>
+    <div class="inline-form">
+      <a href="{{ url_for('games.snake_page') }}" class="btn btn-primary btn-sm">🐍 العب الثعبان</a>
+      {% if is_admin_user %}
+        <a href="{{ url_for('admin_dashboard', tab='snake') }}" class="btn btn-outline btn-sm">🛠️ تحكم بنقاط الثعبان (Admin)</a>
+      {% endif %}
+    </div>
+  </div>
+  <div class="table-wrap" style="margin-top:0.6rem;">
+    <table class="data-table leaderboard-table">
+      <thead>
+        <tr>
+          <th>الترتيب</th>
+          <th>اللاعب</th>
+          <th>أعلى نقاط الثعبان</th>
+        </tr>
+      </thead>
+      <tbody id="snake-lb-body">
+        {% for s in snake_scores %}
+        <tr class="{% if g.user and s.user_id == g.user['id'] %}highlight-row{% endif %}">
+          <td>
+            {% if s.rank == 1 %}🥇
+            {% elif s.rank == 2 %}🥈
+            {% elif s.rank == 3 %}🥉
+            {% else %}#{{ s.rank }}
+            {% endif %}
+          </td>
+          <td>
+            <strong>{{ s.username }}</strong>
+            {% if s.role_badge %}<span class="role-chip {{ 'role-gold' if s.role_is_gold else 'role-mod' }}">{{ s.role_badge }}</span>{% endif %}
+          </td>
+          <td class="gold bold">🐍 {{ s.best_score }}</td>
+        </tr>
+        {% else %}
+        <tr>
+          <td colspan="3" class="empty-cell">لا توجد نقاط مسجلة في ثعبان النوكيا بعد.</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  window.CURRENT_USER_ID = {{ g.user['id'] if g.user else 'null' }};
+  if (typeof startLeaderboardAutoRefresh === 'function') {
+    startLeaderboardAutoRefresh();
+  }
+</script>
+{% endblock %}

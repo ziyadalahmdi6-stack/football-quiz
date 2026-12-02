@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block title %}الضرب والقسمة - غرفة {{ room_code }}{% endblock %}
+
+{% block content %}
+{% include "games/_room_header.html" %}
+
+<section class="card math-card">
+  <div class="liars-players" id="mt-players"></div>
+
+  <div class="math-top-meta">
+    <span class="badge badge-points" id="mt-round-badge">السؤال 1 / 30</span>
+    <div class="inline-form" id="mt-op-modes">
+      <button type="button" class="btn btn-sm btn-primary mt-op-btn" data-op="mix">✖️➗ الكل</button>
+      <button type="button" class="btn btn-sm btn-outline mt-op-btn" data-op="mul">✖️ ضرب فقط</button>
+      <button type="button" class="btn btn-sm btn-outline mt-op-btn" data-op="div">➗ قسمة فقط</button>
+    </div>
+  </div>
+
+  <div class="flash flash-info" id="mt-event" style="margin: 0.75rem 0;">جاري التحميل...</div>
+
+  <div class="priv-power-bar hidden" id="mt-priv-bar">
+    <span class="priv-power-title">👑 قدرات الضرب والقسمة:</span>
+    <button type="button" class="priv-power-btn" id="mt-priv-reveal-btn">👁️ كشف الناتج</button>
+    <button type="button" class="priv-power-btn" id="mt-priv-super-btn">⚡ ضربة ذهبية (+20 نقطة)</button>
+  </div>
+
+  <div id="mt-arena" class="math-arena">
+    <div class="math-op-pill" id="mt-op-pill">عملية ضرب</div>
+    <div class="math-expr" id="mt-expr" dir="ltr">7 × 8 = ?</div>
+    <div class="math-options-grid" id="mt-options" dir="ltr"></div>
+  </div>
+
+  <div class="celebs-history-box">
+    <h3>📜 سجل الإجابات</h3>
+    <div id="mt-history-list" class="celebs-history-list">
+      <div class="muted small-note">لم تبدأ الإجابات بعد.</div>
+    </div>
+  </div>
+
+  <div style="margin-top:0.85rem; text-align:center;">
+    <button type="button" id="mt-rematch-btn" class="btn btn-primary hidden">🔄 جولة جديدة</button>
+  </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  window.ARCADE_INIT = {{ initial_data | tojson }};
+</script>
+<script src="{{ url_for('static', filename='js/games/math.js', v=asset_ver) }}"></script>
+{% endblock %}

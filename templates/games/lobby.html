@@ -1,0 +1,131 @@
+{% extends "base.html" %}
+{% block title %}{{ info.title }} - ساحة الألعاب{% endblock %}
+
+{% block content %}
+<section class="card chess-hero">
+  <div>
+    <h1>{{ info.title }}</h1>
+    <p class="muted">{{ info.desc }}</p>
+  </div>
+  <a href="{{ url_for('choose_game') }}" class="btn btn-outline btn-sm">⬅ كل الألعاب</a>
+</section>
+
+<div class="admin-grid">
+  <section class="card">
+    <h2>➕ إنشاء غرفة جديدة</h2>
+    <form method="POST" action="{{ url_for('games.game_create', game_type=game_type) }}" class="form-stack">
+      <div class="form-group">
+        <label for="game-mode">الوضع / عدد اللاعبين</label>
+        <select id="game-mode" name="mode">
+          {% for val, label in info.modes %}
+            <option value="{{ val }}" {% if val == info.default_mode %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      {% if info.supports_bots %}
+        <div class="form-group">
+          <label for="bot-difficulty">مستوى البوتات (عند تفعيل اللعب ضد البوت)</label>
+          <select id="bot-difficulty" name="bot_difficulty">
+            <option value="easy">🟢 سهل</option>
+            <option value="medium" selected>🟡 متوسط</option>
+            <option value="hard">🔴 صعب</option>
+          </select>
+        </div>
+        <label class="checkbox-row">
+          <input type="checkbox" name="fill_bots" value="1">
+          <span>ملء المقاعد الفارغة ببوتات الكمبيوتر (للعب الفوري)</span>
+        </label>
+      {% endif %}
+      <button type="submit" class="btn btn-primary btn-lg btn-block">إنشاء الغرفة ⬅</button>
+    </form>
+  </section>
+
+  <section class="card">
+    <h2>🔑 الانضمام بكود الغرفة</h2>
+    <p class="muted small-note">أدخل كود الغرفة الذي أنشأه صديقك على الشبكة المحلية:</p>
+    <form method="POST" action="{{ url_for('games.game_join') }}" class="form-stack">
+      <div class="form-group">
+        <label for="arcade-room-code">كود الغرفة</label>
+        <input type="text" id="arcade-room-code" name="room_code" placeholder="مثال: K7M4P" maxlength="8" dir="ltr" required style="text-transform: uppercase; letter-spacing: 2px; font-weight: 800;">
+      </div>
+      <button type="submit" class="btn btn-outline btn-lg btn-block">انضمام للغرفة</button>
+    </form>
+  </section>
+</div>
+
+<section class="card">
+  <div class="section-head">
+    <h2>🏟️ الغرف المفتوحة حالياً</h2>
+    <span class="muted small-note">تُحدَّث تلقائياً</span>
+  </div>
+  <div id="arcade-waiting-list" class="rooms-list">
+    {% for r in waiting_rooms %}
+      <div class="room-row">
+        <div>
+          <strong>{{ r['creator_name'] }}</strong>
+          <span class="badge badge-category" dir="ltr">{{ r['room_code'] }}</span>
+          <span class="badge badge-points">{{ r['mode'] }}</span>
+          <span class="muted small-note">{{ r['current_players'] }} / {{ r['max_players'] }} لاعبين</span>
+        </div>
+        <a href="{{ url_for('games.game_room', room_code=r['room_code']) }}" class="btn btn-primary btn-sm">⚔️ دخول للعب</a>
+      </div>
+    {% else %}
+      <p class="muted">لا توجد غرف مفتوحة حالياً — أنشئ غرفة وسيظهر اسمك هنا لأصدقائك!</p>
+    {% endfor %}
+  </div>
+</section>
+
+{% if my_active_rooms %}
+<section class="card">
+  <h2>⚡ مبارياتك الجارية</h2>
+  <div class="rooms-list">
+    {% for r in my_active_rooms %}
+      <div class="room-row">
+        <div>
+          <span class="badge badge-points" dir="ltr">{{ r['room_code'] }}</span>
+          <span class="muted small-note">{{ r['mode'] }} ({{ r['current_players'] }} / {{ r['max_players'] }})</span>
+        </div>
+        <a href="{{ url_for('games.game_room', room_code=r['room_code']) }}" class="btn btn-outline btn-sm">متابعة اللعب</a>
+      </div>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+  (function () {
+    const gt = {{ game_type | tojson }};
+    const listEl = document.getElementById("arcade-waiting-list");
+    if (!listEl) return;
+    function esc(s) {
+      const d = document.createElement("div");
+      d.textContent = s || "";
+      return d.innerHTML;
+    }
+    setInterval(async () => {
+      try {
+        const res = await fetch(`/api/games/${encodeURIComponent(gt)}/rooms`);
+        const data = await res.json();
+        const waiting = data.waiting || [];
+        if (waiting.length === 0) {
+          listEl.innerHTML = '<p class="muted">لا توجد غرف مفتوحة حالياً — أنشئ غرفة وسيظهر اسمك هنا لأصدقائك!</p>';
+          return;
+        }
+        listEl.innerHTML = waiting.map((r) => `
+          <div class="room-row">
+            <div>
+              <strong>${esc(r.creator_name)}</strong>
+              <span class="badge badge-category" dir="ltr">${esc(r.room_code)}</span>
+              <span class="badge badge-points">${esc(r.mode)}</span>
+              <span class="muted small-note">${r.current_players} / ${r.max_players} لاعبين</span>
+            </div>
+            <a href="/games/room/${encodeURIComponent(r.room_code)}" class="btn btn-primary btn-sm">⚔️ دخول للعب</a>
+          </div>
+        `).join("");
+      } catch (_) {}
+    }, 3500);
+  })();
+</script>
+{% endblock %}

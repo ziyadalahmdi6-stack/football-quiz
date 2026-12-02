@@ -1,0 +1,148 @@
+{% extends "base.html" %}
+{% block title %}دخول اللاعبين - لمّة الأبطال{% endblock %}
+
+{% block content %}
+<section class="auth-layout">
+  <div class="card auth-card">
+    <div class="auth-header">
+      <img src="{{ url_for('static', filename='app_logo.png', v=asset_ver) }}" alt="لمّة الأبطال" class="auth-logo-img">
+      <h1>دخول لمّة الأبطال</h1>
+      <p class="muted">
+        أدخل اسمك وكلمة المرور للانضمام إلى لمّة الأبطال (سيتم حفظ حسابك على هذا الجهاز تلقائياً).
+      </p>
+    </div>
+
+    {% if saved_accounts %}
+    <div class="saved-accounts-box">
+      <div class="saved-accounts-title">⚡ الحسابات المحفوظة على هذا الجهاز — اضغط للدخول فوراً</div>
+      <div class="saved-accounts-list">
+        {% for acc in saved_accounts %}
+        <div class="saved-account-row">
+          <form method="POST" action="{{ url_for('account_switch') }}" style="flex:1; margin:0;">
+            <input type="hidden" name="target_user_id" value="{{ acc['id'] }}">
+            <button type="submit" class="saved-account-switch-btn">
+              <span>👤 <strong>{{ acc['username'] }}</strong></span>
+              <span class="saved-account-meta">{{ acc['score'] }} نقطة • دخول مباشر ⬅</span>
+            </button>
+          </form>
+          <form method="POST" action="{{ url_for('account_forget') }}" style="margin:0;">
+            <input type="hidden" name="target_user_id" value="{{ acc['id'] }}">
+            <button type="submit" class="saved-account-forget-btn" title="إزالة من هذا الجهاز">✕</button>
+          </form>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+    {% endif %}
+
+    <div class="auth-tabs" style="display: flex; gap: 0.5rem; margin-bottom: 1rem;">
+      <button type="button" class="btn btn-sm btn-primary" id="tab-login-btn" style="flex:1;">🔑 تسجيل الدخول</button>
+      {% if allow_self_register %}
+      <button type="button" class="btn btn-sm btn-outline" id="tab-register-btn" style="flex:1;">📝 حساب جديد (بالإيميل)</button>
+      {% endif %}
+    </div>
+
+    <form method="POST" action="{{ url_for('login') }}" class="form-stack" id="auth-form">
+      <input type="hidden" name="auth_mode" id="auth-mode-input" value="{{ auth_mode or 'login' }}">
+      <input type="hidden" name="device_hint" class="device-hint-input" value="">
+
+      <div class="form-group">
+        <label for="username">اسم اللاعب</label>
+        <input
+          type="text"
+          id="username"
+          name="username"
+          value="{{ username or '' }}"
+          placeholder="مثال: أحمد أو فهد"
+          required
+          minlength="2"
+          maxlength="30"
+          autocomplete="username"
+          autofocus
+        >
+      </div>
+
+      <div class="form-group {% if (auth_mode or 'login') != 'register' %}hidden{% endif %}" id="email-field-group">
+        <label for="email">البريد الإلكتروني (لاستعادة كلمة المرور)</label>
+        <input
+          type="email"
+          id="email"
+          name="email"
+          value="{{ email or '' }}"
+          placeholder="name@example.com"
+          dir="ltr"
+          autocomplete="email"
+        >
+      </div>
+
+      <div class="form-group">
+        <label for="password">كلمة المرور</label>
+        <input
+          type="password"
+          id="password"
+          name="password"
+          placeholder="أدخل كلمة المرور الخاصة بك"
+          required
+          autocomplete="current-password"
+        >
+      </div>
+
+      <button type="submit" class="btn btn-primary btn-lg btn-block" id="auth-submit-btn">
+        دخول إلى الملعب ⚽
+      </button>
+    </form>
+
+    <div style="margin-top: 0.85rem; text-align: center;">
+      <a href="{{ url_for('support_page') }}" class="btn btn-outline btn-sm btn-block">🆘 نسيت كلمة المرور؟ تواصل مع الدعم</a>
+    </div>
+
+    <div class="auth-note">
+      <span>💡 ملاحظة:</span>
+      احفظ اسمك وكلمة المرور وبريدك الإلكتروني لاستعادة حسابك عند الحاجة.
+    </div>
+  </div>
+<script>
+  (function () {
+    const modeInput = document.getElementById("auth-mode-input");
+    const tabLogin = document.getElementById("tab-login-btn");
+    const tabReg = document.getElementById("tab-register-btn");
+    const emailGroup = document.getElementById("email-field-group");
+    const emailInput = document.getElementById("email");
+    const submitBtn = document.getElementById("auth-submit-btn");
+    function setMode(m) {
+      if (!modeInput) return;
+      modeInput.value = m;
+      const isReg = m === "register";
+      if (emailGroup) emailGroup.classList.toggle("hidden", !isReg);
+      if (emailInput) emailInput.required = isReg;
+      if (tabLogin && tabReg) {
+        tabLogin.className = isReg ? "btn btn-sm btn-outline" : "btn btn-sm btn-primary";
+        tabReg.className = isReg ? "btn btn-sm btn-primary" : "btn btn-sm btn-outline";
+      }
+      if (submitBtn) submitBtn.textContent = isReg ? "إنشاء حساب ودخول ⚽" : "دخول إلى الملعب ⚽";
+    }
+    if (tabLogin) tabLogin.addEventListener("click", () => setMode("login"));
+    if (tabReg) tabReg.addEventListener("click", () => setMode("register"));
+    setMode(modeInput ? modeInput.value : "login");
+  })();
+</script>
+
+  {% if top_players %}
+  <div class="card side-preview-card">
+    <h2>🔥 أوائل المتصدرين الآن</h2>
+    <div class="mini-board">
+      {% for p in top_players %}
+        <div class="mini-row">
+          <span class="mini-rank">
+            {% if loop.index == 1 %}🥇{% elif loop.index == 2 %}🥈{% else %}🥉{% endif %}
+          </span>
+          <span class="mini-name">{{ p['username'] }}</span>
+          <span class="mini-score">{{ p['score'] }} نقطة</span>
+        </div>
+      {% endfor %}
+    </div>
+    <a href="{{ url_for('leaderboard') }}" class="btn btn-outline btn-block">عرض الترتيب الكامل</a>
+  </div>
+  {% endif %}
+</section>
+{% endblock %}

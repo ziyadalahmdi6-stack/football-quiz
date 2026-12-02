@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+{% block title %}جاكارو - غرفة {{ room_code }}{% endblock %}
+
+{% block content %}
+{% include "games/_room_header.html" %}
+
+<div class="jackaroo-layout">
+  <section class="card jackaroo-board-card">
+    <div class="liars-players" id="jk-players"></div>
+    <div class="flash flash-info" id="jk-event" style="margin: 0.65rem 0;">جاري التحميل...</div>
+    <div class="jk-canvas-wrap">
+      <canvas id="jk-canvas" width="640" height="640"></canvas>
+    </div>
+  </section>
+
+  <section class="card jackaroo-side">
+    <div class="section-head">
+      <h3>أوراقك</h3>
+      <span class="badge badge-points" id="jk-turn-badge">---</span>
+    </div>
+
+    <div class="card-hand" id="jk-hand" dir="ltr"></div>
+
+    <div id="jk-ace-choice" class="jk-ace-choice hidden">
+      <span class="small-note muted">خيار الآكة (A):</span>
+      <button type="button" class="btn btn-sm btn-outline" data-ace="out">🎯 تنزيل كورة</button>
+      <button type="button" class="btn btn-sm btn-outline active-hk-mode" data-ace="1">مشي 1</button>
+      <button type="button" class="btn btn-sm btn-outline" data-ace="11">مشي 11</button>
+    </div>
+
+    <div id="jk-two-choice" class="jk-ace-choice hidden">
+      <span class="small-note muted">خيار الرقم (2):</span>
+      <button type="button" class="btn btn-sm btn-outline" data-two="out">🎯 تنزيل كورة</button>
+      <button type="button" class="btn btn-sm btn-outline active-hk-mode" data-two="2">مشي 2</button>
+    </div>
+
+    <div id="jk-king-choice" class="jk-ace-choice hidden">
+      <span class="small-note muted">خيار الشيخ (K):</span>
+      <button type="button" id="jk-king-out-btn" class="btn btn-sm btn-primary">🎯 تنزيل كورة</button>
+    </div>
+
+    <div id="jk-joker-choice" class="jk-ace-choice hidden" style="flex-wrap: wrap;">
+      <span class="small-note muted">خيار الجوكر (★):</span>
+      <select id="jk-joker-action" class="input-sm">
+        <option value="out">🎯 تنزيل كورة من القاعدة</option>
+        <option value="11" selected>مشي 11</option>
+        <option value="12">مشي 12 (ملكة)</option>
+        <option value="13">مشي 13</option>
+        <option value="1">مشي 1</option>
+        <option value="10">مشي 10</option>
+        <option value="9">مشي 9</option>
+        <option value="8">مشي 8</option>
+        <option value="7">مشي 7</option>
+        <option value="6">مشي 6</option>
+        <option value="5">مشي 5</option>
+        <option value="3">مشي 3</option>
+        <option value="2">مشي 2</option>
+        <option value="swap">🔀 تبديل مع حجر خصم</option>
+      </select>
+      <button type="button" id="jk-joker-out-btn" class="btn btn-sm btn-outline">🎯 تنزيل كورة</button>
+    </div>
+
+    <p class="muted small-note" id="jk-helper-note">
+      • <strong>الآكة (A)</strong>: تنزل كورة أو تمشي 1 أو 11 • <strong>رقم (2)</strong>: ينزل كورة أو يمشي 2 • <strong>رقم (4)</strong>: للرجوع 4 خطوات فقط • <strong>(6)</strong> يمشي 6 و<strong>(8)</strong> يمشي 8 • <strong>الشيخ (K)</strong>: ينزل كورة فقط • <strong>الملكة (Q)</strong>: 12 • <strong>الجنرال (J)</strong>: 11 • <strong>الجوكر (★)</strong>: أمامي وتنزيل وتبديل (ضغطتين على الكرت = تنزيل فوري)
+    </p>
+
+    <div class="actions-cell" style="flex-wrap: wrap;">
+      <button type="button" id="jk-burn-btn" class="btn btn-danger-outline btn-sm">🔥 حرق الكرت المحدد</button>
+      <button type="button" id="jk-rematch-btn" class="btn btn-primary btn-sm hidden">🔄 جولة جديدة</button>
+    </div>
+  </section>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  window.ARCADE_INIT = {{ initial_data | tojson }};
+</script>
+<script src="{{ url_for('static', filename='js/games/jackaroo.js', v=asset_ver) }}"></script>
+{% endblock %}

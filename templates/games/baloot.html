@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block title %}بلوت - غرفة {{ room_code }}{% endblock %}
+
+{% block content %}
+{% include "games/_room_header.html" %}
+
+<section class="card">
+  <div class="baloot-scoreboard">
+    <div class="xo-p-pill" id="bl-team0">فريق 1: <strong id="bl-score0">0</strong> / 152</div>
+    <div class="baloot-contract-pill" id="bl-contract">مرحلة المزايدة</div>
+    <div class="xo-p-pill" id="bl-team1">فريق 2: <strong id="bl-score1">0</strong> / 152</div>
+  </div>
+
+  <div class="liars-players" id="bl-players" style="margin-top: 0.75rem;"></div>
+
+  <div class="baloot-table-surface" id="bl-table-area">
+    <div class="baloot-table-feltring">
+      <div id="bl-flipped-box" class="hidden" style="text-align:center;">
+        <div class="muted small-note" style="margin-bottom: 0.35rem; color:#fde68a;">🃏 الورقة المكشوفة على الطاولة</div>
+        <div id="bl-flipped-card" dir="ltr" style="display:inline-block;"></div>
+      </div>
+      <div id="bl-trick-box" class="baloot-trick-grid" dir="ltr"></div>
+    </div>
+    <div class="baloot-table-caption">طاولة البلوت — الديوانية</div>
+  </div>
+
+  <div class="flash flash-info" id="bl-event">جاري التحميل...</div>
+
+  <!-- Bidding Controls -->
+  <div id="bl-bid-controls" class="baloot-bid-bar hidden">
+    <button type="button" class="btn btn-primary btn-sm" id="bl-bid-sun">☀️ صن</button>
+    <button type="button" class="btn btn-outline btn-sm" id="bl-bid-hokom">👑 حكم</button>
+    <select id="bl-hokom-suit" class="input-sm hidden" dir="ltr">
+      <option value="S">♠</option>
+      <option value="H">♥</option>
+      <option value="D">♦</option>
+      <option value="C">♣</option>
+    </select>
+    <button type="button" class="btn btn-danger-outline btn-sm" id="bl-bid-pass">✋ بس</button>
+  </div>
+
+  <div style="margin-top: 0.75rem; text-align: center;">
+    <button type="button" id="bl-rematch-btn" class="btn btn-primary hidden">🔄 مباراة بلوت جديدة</button>
+  </div>
+</section>
+
+<section class="card">
+  <div class="section-head">
+    <h3>أوراقك (<span id="bl-hand-count">0</span>)</h3>
+    <span class="muted small-note" id="bl-round-pts">أبناط الصكة: فريق 1 (0) — فريق 2 (0)</span>
+  </div>
+  <div class="card-hand" id="bl-hand" dir="ltr"></div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  window.ARCADE_INIT = {{ initial_data | tojson }};
+</script>
+<script src="{{ url_for('static', filename='js/games/baloot.js', v=asset_ver) }}"></script>
+{% endblock %}

@@ -1,0 +1,1247 @@
+{% extends "base.html" %}
+{% block title %}Admin - لمّة الأبطال{% endblock %}
+
+{% block content %}
+{% set pending_support_count = support_list|selectattr('status', 'equalto', 'pending')|list|length %}
+
+<section class="admin-header-bar">
+  <div>
+    <h1>🛡️ Admin</h1>
+    <p class="muted">إدارة منظمة للاعبين، المشرفين بالاسم وبالقدرات، الألعاب، وبنك الألغاز</p>
+  </div>
+  <div class="inline-form">
+    <button type="button" id="admin-sidebar-toggle" class="btn btn-outline btn-sm admin-mobile-nav-btn" aria-expanded="false">
+      ☰ القائمة الجانبية
+    </button>
+    <a href="{{ url_for('admin_logout') }}" class="btn btn-danger-outline btn-sm">خروج من Admin</a>
+  </div>
+</section>
+
+<div class="admin-shell">
+  <!-- Admin Sidebar Navigation -->
+  <aside class="card admin-sidebar" id="admin-sidebar" aria-label="القائمة الجانبية لـ Admin">
+    <div class="admin-sidebar-group">
+      <div class="admin-sidebar-label">الأساسية</div>
+      <button type="button" class="admin-nav-btn active" data-admin-tab="overview">
+        <span class="admin-nav-main"><span>📊 نظرة عامة والرابط</span></span>
+      </button>
+      <button type="button" class="admin-nav-btn" data-admin-tab="players">
+        <span class="admin-nav-main"><span>👥 اللاعبون والنقاط</span></span>
+        <span class="admin-nav-count">{{ players|length }}</span>
+      </button>
+      <button type="button" class="admin-nav-btn" data-admin-tab="support">
+        <span class="admin-nav-main"><span>🆘 طلبات الدعم</span></span>
+        <span class="admin-nav-count {% if pending_support_count > 0 %}is-alert{% endif %}">
+          {{ pending_support_count if pending_support_count > 0 else support_list|length }}
+        </span>
+      </button>
+      <button type="button" class="admin-nav-btn" data-admin-tab="reviews">
+        <span class="admin-nav-main"><span>⭐ تقييم التطبيق وملاحظاتهم</span></span>
+        <span class="admin-nav-count">{{ reviews_list|length }}</span>
+      </button>
+    </div>
+
+    <div class="admin-sidebar-group">
+      <div class="admin-sidebar-label">إدارة المشرفين</div>
+      <button type="button" class="admin-nav-btn" data-admin-tab="supervisors-name" id="sidebar-link-sup-name">
+        <span class="admin-nav-main">
+          <span>🏷️ المشرفون بالاسم</span>
+          <span class="admin-nav-sub">لقب «مشرف» فقط بدون قدرات</span>
+        </span>
+        <span class="admin-nav-count">{{ supervisor_usernames|length }}</span>
+      </button>
+      <button type="button" class="admin-nav-btn" data-admin-tab="supervisors-powers" id="sidebar-link-sup-powers">
+        <span class="admin-nav-main">
+          <span>👑 المشرفون بالقدرات</span>
+          <span class="admin-nav-sub">زياد والأدمنية والكشف</span>
+        </span>
+        <span class="admin-nav-count">{{ 1 + privileged_entries|length }}</span>
+      </button>
+    </div>
+
+    <div class="admin-sidebar-group">
+      <div class="admin-sidebar-label">الألعاب والألغاز</div>
+      <button type="button" class="admin-nav-btn" data-admin-tab="games">
+        <span class="admin-nav-main"><span>🃏 ترسيب الورق</span></span>
+        {% if active_card_rooms|length > 0 %}
+          <span class="admin-nav-count">{{ active_card_rooms|length }}</span>
+        {% endif %}
+      </button>
+      <button type="button" class="admin-nav-btn" data-admin-tab="snake">
+        <span class="admin-nav-main"><span>🐍 متصدرو الثعبان</span></span>
+        <span class="admin-nav-count">{{ snake_scores|length }}</span>
+      </button>
+      <button type="button" class="admin-nav-btn" data-admin-tab="questions">
+        <span class="admin-nav-main"><span>⚽ بنك الألغاز</span></span>
+        <span class="admin-nav-count">{{ questions|length }}</span>
+      </button>
+    </div>
+
+    <div class="admin-sidebar-group">
+      <div class="admin-sidebar-label">النظام</div>
+      <button type="button" class="admin-nav-btn" data-admin-tab="settings">
+        <span class="admin-nav-main"><span>⚙️ الإعدادات والبريد</span></span>
+      </button>
+      <button type="button" class="admin-nav-btn" data-admin-tab="all">
+        <span class="admin-nav-main"><span>📑 عرض كل الأقسام</span></span>
+      </button>
+    </div>
+  </aside>
+
+  <!-- Main Admin Content -->
+  <div class="admin-main">
+    {% if last_reset_info %}
+    <section class="card" style="border-color: var(--emerald-bright); background: rgba(16, 185, 129, 0.12);">
+      <h2>🔗 رابط تغيير كلمة المرور الجاهز لـ «{{ last_reset_info['username'] }}»</h2>
+      <p class="muted small-note">
+        البريد: <code dir="ltr">{{ last_reset_info['email'] }}</code>
+        | المحاولات المرسلة هذا الشهر: <strong>{{ last_reset_info['count'] }} / {{ max_monthly }}</strong>
+        {% if last_reset_info['smtp_sent'] %}
+          <span class="badge badge-ok">✅ تم الإرسال بالبريد</span>
+        {% else %}
+          <span class="badge badge-wait">📋 انسخ الرابط وأرسله (أو فعّل SMTP للإرسال التلقائي)</span>
+        {% endif %}
+      </p>
+      <div class="share-url-row">
+        <input type="text" id="last-reset-url-input" value="{{ last_reset_info['url'] }}" readonly dir="ltr">
+        <button type="button" class="btn btn-primary" onclick="navigator.clipboard?.writeText(document.getElementById('last-reset-url-input').value); this.textContent='✅ تم النسخ!';">📋 نسخ الرابط</button>
+      </div>
+    </section>
+    {% endif %}
+
+    <!-- SECTION: OVERVIEW & LAN SHARE -->
+    <div class="admin-panel-group" data-admin-panel="overview" id="sec-overview">
+      <section class="admin-kpi-grid" aria-label="ملخص سريع">
+        <button type="button" class="admin-kpi-card" data-jump-tab="players">
+          <span class="admin-kpi-top"><span>👥 اللاعبون</span><span>عرض ⬅</span></span>
+          <span class="admin-kpi-value">{{ players|length }}</span>
+          <span class="admin-kpi-hint">تعديل النقاط والضرب والسلسلة</span>
+        </button>
+        <button type="button" class="admin-kpi-card" data-jump-tab="supervisors-name">
+          <span class="admin-kpi-top"><span>🏷️ المشرفون بالاسم</span><span>إدارة ⬅</span></span>
+          <span class="admin-kpi-value">{{ supervisor_usernames|length }}</span>
+          <span class="admin-kpi-hint">لقب «مشرف» فقط بدون قدرات</span>
+        </button>
+        <button type="button" class="admin-kpi-card" data-jump-tab="supervisors-powers">
+          <span class="admin-kpi-top"><span>👑 المشرفون بالقدرات</span><span>إدارة ⬅</span></span>
+          <span class="admin-kpi-value">{{ 1 + privileged_entries|length }}</span>
+          <span class="admin-kpi-hint">زياد + الأدمنية + مفاتيح الكشف</span>
+        </button>
+        <button type="button" class="admin-kpi-card" data-jump-tab="questions">
+          <span class="admin-kpi-top"><span>⚽ بنك الألغاز</span><span>تصفح ⬅</span></span>
+          <span class="admin-kpi-value">{{ questions|length }}</span>
+          <span class="admin-kpi-hint">إضافة وتعديل وبحث الأسئلة</span>
+        </button>
+        <button type="button" class="admin-kpi-card" data-jump-tab="games">
+          <span class="admin-kpi-top"><span>🃏 غرف الورق النشطة</span><span>دخول ⬅</span></span>
+          <span class="admin-kpi-value">{{ active_card_rooms|length }}</span>
+          <span class="admin-kpi-hint">ترسيب الورق ونقاط الثعبان</span>
+        </button>
+        <button type="button" class="admin-kpi-card" data-jump-tab="support">
+          <span class="admin-kpi-top"><span>🆘 طلبات الدعم</span><span>مراجعة ⬅</span></span>
+          <span class="admin-kpi-value">{{ pending_support_count }}</span>
+          <span class="admin-kpi-hint">قيد الانتظار من إجمالي {{ support_list|length }}</span>
+        </button>
+      </section>
+
+      <!-- LAN Share Card -->
+      <section class="card share-card" style="margin-top: 1.15rem;">
+        <div class="share-info">
+          <h2>📡 رابط الدعوة للأصدقاء عبر الشبكة المحلية (المنفذ {{ port }})</h2>
+          <p class="muted">أرسل هذا الرابط لأصدقائك المتصلين معك على نفس شبكة الواي فاي ليدخلوا ويلعبوا مباشرة:</p>
+          <div class="share-url-row">
+            <input type="text" id="share-url-input" value="{{ share_url }}" readonly dir="ltr">
+            <button type="button" class="btn btn-primary" id="copy-share-btn">📋 نسخ الرابط</button>
+          </div>
+          {% if all_lan_urls|length > 1 %}
+            <p class="muted small-note">
+              روابط شبكة أخرى متاحة على جهازك:
+              {% for u in all_lan_urls %}
+                <code dir="ltr">{{ u }}</code>{% if not loop.last %} | {% endif %}
+              {% endfor %}
+            </p>
+          {% endif %}
+        </div>
+      </section>
+    </div>
+
+    <!-- SECTION: SUPERVISORS BY NAME (TITLE ONLY) -->
+    <div class="admin-panel-group" data-admin-panel="supervisors-name" id="sec-supervisors-name">
+      <section class="card" id="admin-supervisors-section">
+        <div class="section-head">
+          <div>
+            <h2>🏷️ المشرفون بالاسم (لقب «مشرف» فقط — بدون قدرات)</h2>
+            <p class="muted small-note">يظهر بجانب اسمهم لقب «مشرف» في الموقع والغرف ولوحة المتصدرين، ولا يمتلكون أي قدرات في البلوت أو الجاكارو أو الشطرنج أو الكشف أو Admin.</p>
+          </div>
+          <span class="badge badge-category">{{ supervisor_usernames|length }} مشرف</span>
+        </div>
+
+        <form method="POST" action="{{ url_for('admin_add_supervisor') }}" class="inline-form" style="margin: 0.9rem 0; flex-wrap:wrap;">
+          <input type="text" name="username" list="admin-priv-suggestions" placeholder="اكتب اسم اللاعب لإعطائه لقب مشرف" maxlength="40" required class="input-sm" style="min-width: 220px; flex:1;">
+          <button type="submit" class="btn btn-primary btn-sm">🛡️ إضافة كمشرف بالاسم</button>
+        </form>
+
+        <datalist id="admin-priv-suggestions">
+          <option value="محمد">
+          {% for pl in players %}
+          <option value="{{ pl['username'] }}">
+          {% endfor %}
+        </datalist>
+
+        <div class="admin-sup-grid">
+          {% if not supervisor_usernames %}
+            <span class="muted small-note">لا يوجد مشرفون مضافون في هذه القائمة بعد.</span>
+          {% endif %}
+          {% for sname in supervisor_usernames %}
+          <form method="POST" action="{{ url_for('admin_remove_supervisor') }}" style="display:inline-flex; align-items:center; gap:0.45rem; background:rgba(56,189,248,0.1); padding:0.38rem 0.72rem; border-radius:999px; border:1px solid rgba(56,189,248,0.4);">
+            <span class="bold" style="font-size:0.88rem;">🛡️ {{ sname }} <span class="role-chip role-mod">مشرف</span></span>
+            <input type="hidden" name="username" value="{{ sname }}">
+            <button type="submit" class="btn btn-danger-outline btn-xs" style="padding:0.15rem 0.55rem;">🗑️ إزالة</button>
+          </form>
+          {% endfor %}
+        </div>
+      </section>
+    </div>
+
+    <!-- SECTION: SUPERVISORS BY POWERS (PRIVILEGED ACCOUNTS + REVEAL TOGGLES) -->
+    <div class="admin-panel-group" data-admin-panel="supervisors-powers" id="sec-supervisors-powers">
+      <section class="card" id="admin-privileged-section">
+        <div class="section-head">
+          <div>
+            <h2>👑 المشرفون بالقدرات (زياد والأدمنية المميزون)</h2>
+            <p class="muted small-note">حساب «زياد» هو الحساب الرئيسي الدائم. يمكنك إضافة أي حساب مؤقت أو دائم (مثل: محمد) ومنحه كل القدرات، وإزالته أو إنهاء فترته في أي وقت.</p>
+          </div>
+          {% if privileged_entries %}
+          <form method="POST" action="{{ url_for('admin_clear_privileged_users') }}" onsubmit="return confirm('هل تريد إزالة جميع الحسابات المؤقتة والمضافة والإبقاء على زياد فقط؟');">
+            <button type="submit" class="btn btn-danger-outline btn-sm">🧹 إزالة الكل</button>
+          </form>
+          {% endif %}
+        </div>
+
+        <div class="admin-powers-grid">
+          <div class="admin-power-item">♟️ الشطرنج: حركات حرة واقتناص الملك</div>
+          <div class="admin-power-item">⚽ الألغاز: كشف الجواب + نقاط ×2</div>
+          <div class="admin-power-item">✖️➗ الضرب والقسمة: كشف الناتج + ضربة ذهبية (+20)</div>
+          <div class="admin-power-item">👁️ المشاهير والأرقام: كشف لاعب ورقم الخصم</div>
+          <div class="admin-power-item">🃏 الورق: ترسيب أي ورقة وكشف يد الخصم</div>
+          <div class="admin-power-item">⭕ XO: قلب خانة الخصم لصالحك</div>
+          <div class="admin-power-item">🎱 البلياردو: تصويب تلقائي على الحفرة + نقل الكرة البيضاء</div>
+          <div class="admin-power-item">🏒 الهوكي: مضرب عملاق + ضربة صاروخية + تجميد البوت</div>
+          <div class="admin-power-item">🐍 الثعبان: درع الخلود (لا يموت) + نقاط ×2</div>
+          <div class="admin-power-item">🚢 معركة السفن: رادار الكشف + قصف ثلاثي + إصلاح الأسطول</div>
+        </div>
+
+        <form method="POST" action="{{ url_for('admin_add_privileged_user') }}" class="inline-form" style="margin: 0.75rem 0; flex-wrap:wrap;">
+          <input type="text" name="username" list="admin-priv-suggestions" placeholder="اكتب اسم الحساب مثل: محمد" maxlength="40" required class="input-sm" style="min-width: 190px; flex:1;">
+          <select name="duration_minutes" class="input-sm" title="مدة الصلاحية">
+            <option value="0">♾️ دائم (حتى الإزالة)</option>
+            <option value="15">⏱️ 15 دقيقة</option>
+            <option value="60">⏱️ ساعة واحدة</option>
+            <option value="1440">⏱️ 24 ساعة (يوم)</option>
+            <option value="4320">⏱️ 3 أيام</option>
+          </select>
+          <button type="submit" class="btn btn-primary btn-sm">➕ منح كل القدرات</button>
+        </form>
+
+        <div class="admin-sup-grid">
+          <span class="badge badge-points">👑 زياد — المشرف الرئيسي (دائم)</span>
+          {% for entry in privileged_entries %}
+          <form method="POST" action="{{ url_for('admin_remove_privileged_user') }}" style="display:inline-flex; align-items:center; gap:0.45rem; background:rgba(255,255,255,0.07); padding:0.35rem 0.7rem; border-radius:999px; border:1px solid rgba(251,191,36,0.4);">
+            <span class="bold" style="font-size:0.86rem;">👑 {{ entry['username'] }} <span class="role-chip role-gold">مشرف</span></span>
+            <span class="badge badge-category" style="font-size:0.72rem;">{{ '♾️ دائم' if entry['expires_at'] is none else '⏳ ' ~ entry['remaining_label'] }}</span>
+            <input type="hidden" name="username" value="{{ entry['username'] }}">
+            <button type="submit" class="btn btn-danger-outline btn-xs" style="padding:0.15rem 0.55rem;">🗑️ إزالة</button>
+          </form>
+          {% endfor %}
+        </div>
+      </section>
+
+      <!-- Celebrities & Guess Numbers Secret Reveal Toggles -->
+      <section class="card" id="admin-celebs-section" style="margin-top: 1.15rem;">
+        <div class="section-head" style="margin-bottom: 0.75rem;">
+          <div>
+            <h2>⚽ لعبة لعيبة ومشاهير — ميزة «كشف اللاعب»</h2>
+            <p class="muted small-note">عند التفعيل يظهر زر «👁️ كشف اللاعب» للمشرفين بالقدرات لرؤية لاعب الخصم دون أن يرى الخصم لاعبه.</p>
+          </div>
+          <form method="POST" action="{{ url_for('admin_toggle_celeb_reveal') }}">
+            <button type="submit" class="btn btn-sm {% if ziad_celeb_reveal %}btn-primary{% else %}btn-outline{% endif %}">
+              {% if ziad_celeb_reveal %}👁️ كشف اللاعب: مفعّل ✅{% else %}🔒 كشف اللاعب: مغلق (اضغط للتفعيل){% endif %}
+            </button>
+          </form>
+        </div>
+
+        <div class="section-head" id="admin-numbers-section" style="padding-top:0.75rem; border-top:1px solid rgba(255,255,255,0.1);">
+          <div>
+            <h2>🔢 لعبة تخمين الأرقام (1 إلى 100) — خيار «كشف الرقم»</h2>
+            <p class="muted small-note">عند التفعيل يظهر زر «👁️ كشف الرقم» للمشرفين بالقدرات لرؤية رقم الخصم السري.</p>
+          </div>
+          <form method="POST" action="{{ url_for('admin_toggle_numbers_reveal') }}">
+            <button type="submit" class="btn btn-sm {% if numbers_reveal_enabled %}btn-primary{% else %}btn-outline{% endif %}">
+              {% if numbers_reveal_enabled %}👁️ كشف الرقم (1-100): مفعّل ✅{% else %}🔒 كشف الرقم: مغلق (اضغط للتفعيل){% endif %}
+            </button>
+          </form>
+        </div>
+      </section>
+    </div>
+
+    <!-- SECTION: PLAYERS & SCORES -->
+    <div class="admin-panel-group" data-admin-panel="players" id="sec-players">
+      <section class="card">
+        <h2>👥 إضافة صديق / لاعب جديد</h2>
+        <p class="muted small-note">اكتب اسم صديقك وبريده الإلكتروني ليُضاف فوراً إلى القائمة. يمكنك تحديد كلمة مرور له أو تركها فارغة ليحددها هو عند أول دخول.</p>
+
+        <form method="POST" action="{{ url_for('admin_add_user') }}" class="form-stack">
+          <div class="grid-3">
+            <div class="form-group">
+              <label for="new-player-name">اسم الصديق</label>
+              <input type="text" id="new-player-name" name="username" placeholder="مثال: خالد" required minlength="2" maxlength="30">
+            </div>
+            <div class="form-group">
+              <label for="new-player-email">البريد الإلكتروني (اختياري)</label>
+              <input type="email" id="new-player-email" name="email" placeholder="friend@example.com" dir="ltr">
+            </div>
+            <div class="form-group">
+              <label for="new-player-pw">كلمة المرور (اختياري)</label>
+              <input type="text" id="new-player-pw" name="password" placeholder="يختارها عند الدخول إذا تُرك فارغاً">
+            </div>
+          </div>
+          <div>
+            <button type="submit" class="btn btn-primary">➕ إضافة الصديق</button>
+          </div>
+        </form>
+      </section>
+
+      <section class="card" style="margin-top: 1.15rem;">
+        <div class="section-head">
+          <div>
+            <h2>📋 قائمة اللاعبين المسجلين (<span id="admin-players-visible-count">{{ players|length }}</span>)</h2>
+            <span class="muted small-note">شهر المحاسبة الحالي: <code dir="ltr">{{ current_month }}</code></span>
+          </div>
+        </div>
+
+        <div class="admin-filter-bar">
+          <input type="search" id="admin-player-search" placeholder="🔍 ابحث بالاسم أو البريد أو نوع الجهاز...">
+        </div>
+
+        <div class="table-wrap">
+          <table class="data-table" id="admin-players-table">
+            <thead>
+              <tr>
+                <th>الاسم والجهاز</th>
+                <th>البريد الإلكتروني</th>
+                <th>النقاط / الضرب / السلسلة</th>
+                <th>تعديل الإحصائيات</th>
+                <th>التقدم</th>
+                <th>كلمة المرور</th>
+                <th>استعادة بالإيميل</th>
+                <th>تعديل كلمة المرور</th>
+                <th>إجراءات</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for u in players %}
+              <tr class="admin-player-row" data-search="{{ (u['username'] ~ ' ' ~ (u['email'] or '') ~ ' ' ~ (u['device_type'] or '') ~ ' ' ~ (u['device_detail'] or ''))|lower }}">
+                <td>
+                  <strong>{{ u['username'] }}</strong>
+                  {% set rb = role_badge(u['username']) %}
+                  {% if rb %}<span class="role-chip {{ 'role-gold' if role_is_gold(u['username']) else 'role-mod' }}">{{ rb }}</span>{% endif %}
+                  <div style="margin-top: 0.25rem;">
+                    <span class="badge badge-category">
+                      {% if u['device_type'] == 'Android' %}🤖 Android
+                      {% elif u['device_type'] == 'iOS' %}📱 iOS
+                      {% elif u['device_type'] == 'iPad' %}📲 iPad
+                      {% elif u['device_type'] == 'لاب توب' %}💻 لاب توب
+                      {% elif u['device_type'] == 'كمبيوتر' %}🖥️ كمبيوتر
+                      {% else %}❓ غير محدد{% endif %}
+                    </span>
+                  </div>
+                  {% if u['device_detail'] %}
+                    <div class="muted small-note" dir="ltr">{{ u['device_detail'] }}</div>
+                  {% endif %}
+                  <div class="muted small-note" dir="ltr">
+                    {% if u['last_login_at'] %}{{ u['last_login_at'] }}{% else %}لم يدخل بعد{% endif %}
+                  </div>
+                </td>
+                <td>
+                  <form method="POST" action="{{ url_for('admin_set_user_email', user_id=u['id']) }}" class="inline-form">
+                    <input type="email" name="email" value="{{ u['email'] or '' }}" placeholder="أدخل الإيميل" class="input-sm" dir="ltr" style="min-width: 145px;">
+                    <button type="submit" class="btn btn-sm btn-outline">حفظ</button>
+                  </form>
+                </td>
+                <td>
+                  <div class="user-stats-badges">
+                    <span class="badge badge-points">{{ u['score'] }} نقطة</span>
+                    <span class="badge badge-points">✖️➗ ضرب: {{ u['math_points'] or 0 }}</span>
+                    <span class="badge badge-category">🔥 سلسلة: {{ u['best_streak'] or 0 }}</span>
+                    <span class="badge badge-ok">✅ صح: {{ u['correct_count'] }}</span>
+                    <span class="badge badge-err">❌ غلط: {{ u['wrong_count'] }}</span>
+                  </div>
+                </td>
+                <td>
+                  <form method="POST" action="{{ url_for('admin_set_user_stats', user_id=u['id']) }}" class="stats-edit-form">
+                    <label class="mini-stat-field">
+                      <span>نقاط</span>
+                      <input type="number" name="score" value="{{ u['score'] }}" min="0" class="input-xs" required>
+                    </label>
+                    <label class="mini-stat-field">
+                      <span>صح</span>
+                      <input type="number" name="correct_count" value="{{ u['correct_count'] }}" min="0" class="input-xs" required>
+                    </label>
+                    <label class="mini-stat-field">
+                      <span>غلط</span>
+                      <input type="number" name="wrong_count" value="{{ u['wrong_count'] }}" min="0" class="input-xs" required>
+                    </label>
+                    <label class="mini-stat-field">
+                      <span>أفضل سلسلة</span>
+                      <input type="number" name="best_streak" value="{{ u['best_streak'] or 0 }}" min="0" class="input-xs" required>
+                    </label>
+                    <label class="mini-stat-field">
+                      <span>نقاط الضرب</span>
+                      <input type="number" name="math_points" value="{{ u['math_points'] or 0 }}" min="0" class="input-xs" required>
+                    </label>
+                    <button type="submit" class="btn btn-sm btn-primary">حفظ</button>
+                  </form>
+                </td>
+                <td>{{ u['answered_count'] }} / {{ total_q }}</td>
+                <td>
+                  {% if u['password_plain'] %}
+                    <div class="pw-reveal-box">
+                      <span class="pw-masked" dir="ltr" data-secret="{{ u['password_plain'] }}">••••••••</span>
+                      <button type="button" class="btn-eye" title="إظهار / إخفاء كلمة المرور" aria-label="إظهار كلمة المرور">👁️</button>
+                    </div>
+                  {% elif u['password_hash'] %}
+                    <span class="badge badge-ok">محفوظة (تظهر بعد دخوله القادم)</span>
+                  {% else %}
+                    <span class="badge badge-wait">بانتظار أول دخول</span>
+                  {% endif %}
+                </td>
+                <td>
+                  <div style="display:flex; flex-direction:column; gap:0.35rem; align-items:flex-start;">
+                    <span class="badge {% if u['pw_change_count'] >= max_monthly %}badge-err{% else %}badge-points{% endif %}">
+                      🔄 التغييرات: {{ u['pw_change_count'] or 0 }} / {{ max_monthly }}
+                    </span>
+                    <span class="badge {% if u['pw_reset_count'] >= max_monthly %}badge-err{% else %}badge-wait{% endif %}">
+                      📧 إرسال إيميل: {{ u['pw_reset_count'] or 0 }} / {{ max_monthly }}
+                    </span>
+                    <form method="POST" action="{{ url_for('admin_send_password_reset', user_id=u['id']) }}">
+                      <button type="submit" class="btn btn-sm {% if (u['pw_reset_count'] or 0) >= max_monthly or (u['pw_change_count'] or 0) >= max_monthly %}btn-danger-outline{% else %}btn-primary{% endif %}">
+                        {% if (u['pw_reset_count'] or 0) >= max_monthly or (u['pw_change_count'] or 0) >= max_monthly %}
+                          استنفذت كل التغييرات
+                        {% else %}
+                          📧 إرسال تغيير كلمة المرور
+                        {% endif %}
+                      </button>
+                    </form>
+                  </div>
+                </td>
+                <td>
+                  <form method="POST" action="{{ url_for('admin_set_user_password', user_id=u['id']) }}" class="inline-form">
+                    <input type="text" name="password" placeholder="كلمة جديدة" class="input-sm">
+                    <button type="submit" class="btn btn-sm btn-outline">حفظ</button>
+                  </form>
+                </td>
+                <td>
+                  <div class="actions-cell">
+                    <form method="POST" action="{{ url_for('admin_reset_user', user_id=u['id']) }}" onsubmit="return confirm('تصفير نقاط {{ u['username'] }}؟');">
+                      <button type="submit" class="btn btn-sm btn-outline" title="تصفير النقاط">🔄</button>
+                    </form>
+                    <form method="POST" action="{{ url_for('admin_delete_user', user_id=u['id']) }}" onsubmit="return confirm('حذف اللاعب {{ u['username'] }} نهائياً؟');">
+                      <button type="submit" class="btn btn-sm btn-danger-outline" title="حذف">🗑️</button>
+                    </form>
+                  </div>
+                </td>
+              </tr>
+              {% else %}
+              <tr>
+                <td colspan="9" class="empty-cell">لم يدخل أو يُسجّل أي لاعب بعد.</td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+
+    <!-- SECTION: SUPPORT REQUESTS -->
+    <div class="admin-panel-group" data-admin-panel="support" id="sec-support">
+      <section class="card">
+        <div class="section-head">
+          <h2>🆘 طلبات الدعم ونسيان كلمة المرور ({{ pending_support_count }} قيد الانتظار)</h2>
+        </div>
+        {% if support_list %}
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>اللاعب</th>
+                <th>الإيميل</th>
+                <th>الجهاز</th>
+                <th>الرسالة</th>
+                <th>الحالة</th>
+                <th>إجراء سريع</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for sr in support_list %}
+              <tr>
+                <td><strong>{{ sr['username'] or 'غير معروف' }}</strong></td>
+                <td dir="ltr" class="small-note">{{ sr['email'] or '—' }}</td>
+                <td><span class="badge badge-category">{{ sr['device_type'] or 'غير محدد' }}</span></td>
+                <td class="small-note">{{ sr['message'] }}</td>
+                <td>
+                  {% if sr['status'] == 'pending' %}
+                    <span class="badge badge-wait">⏳ بانتظار الرد</span>
+                  {% elif sr['status'] == 'sent' %}
+                    <span class="badge badge-points">📧 تم إرسال الرابط</span>
+                  {% else %}
+                    <span class="badge badge-ok">✅ مكتمل</span>
+                  {% endif %}
+                </td>
+                <td>
+                  <div class="actions-cell">
+                    {% if sr['user_id'] %}
+                      <form method="POST" action="{{ url_for('admin_send_password_reset', user_id=sr['user_id']) }}">
+                        <button type="submit" class="btn btn-sm btn-primary">📧 إرسال تغيير كلمة المرور</button>
+                      </form>
+                    {% endif %}
+                    {% if sr['status'] != 'completed' %}
+                      <form method="POST" action="{{ url_for('admin_dismiss_support', req_id=sr['id']) }}">
+                        <button type="submit" class="btn btn-sm btn-outline">✓ إغلاق</button>
+                      </form>
+                    {% endif %}
+                  </div>
+                </td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        {% else %}
+        <p class="muted small-note" style="margin-top:0.65rem;">✅ لا توجد طلبات دعم أو استعادة كلمة مرور حالياً.</p>
+        {% endif %}
+      </section>
+    </div>
+
+    <!-- SECTION: APP REVIEWS & FEEDBACK (تقييم التطبيق وملاحظاتهم) -->
+    <div class="admin-panel-group" data-admin-panel="reviews" id="sec-reviews">
+      <section class="card">
+        <div class="section-head">
+          <h2>⭐ تقييم التطبيق وملاحظات اللاعبين ({{ review_summary.avg }} / 5 • {{ review_summary.count }} تقييم)</h2>
+          <a href="{{ url_for('reviews_page') }}" class="btn btn-outline btn-sm">عرض صفحة التقييم ⬅</a>
+        </div>
+        {% if reviews_list %}
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>اللاعب</th>
+                <th>التقييم</th>
+                <th>ملاحظاتكم</th>
+                <th>التاريخ</th>
+                <th>حذف</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for rv in reviews_list %}
+              <tr>
+                <td><strong>{{ rv['author_name'] or 'زائر' }}</strong></td>
+                <td><span class="badge badge-points">⭐ {{ rv['rating'] }} / 5</span></td>
+                <td class="small-note">{{ rv['comment'] or '— بدون نص —' }}</td>
+                <td class="small-note" dir="ltr">{{ rv['created_at'] }}</td>
+                <td>
+                  <form method="POST" action="{{ url_for('admin_delete_review', review_id=rv['id']) }}">
+                    <button type="submit" class="btn btn-danger-outline btn-xs">🗑️ حذف</button>
+                  </form>
+                </td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        {% else %}
+        <p class="muted small-note" style="margin-top:0.65rem;">لا توجد تقييمات أو ملاحظات مسجلة حالياً.</p>
+        {% endif %}
+      </section>
+    </div>
+
+    <!-- SECTION: CARD RIGGING & SNAKE SCORES -->
+    <div class="admin-panel-group" data-admin-panel="games" id="sec-games">
+      <!-- Admin Card Rig / ترسيب ورقة -->
+      <section class="card" id="admin-card-rig" style="border-color: rgba(251, 191, 36, 0.45); background: rgba(251, 191, 36, 0.08);">
+        <div class="section-head">
+          <div>
+            <h2>🃏 ترسيب ورقة في ألعاب الورق (جاكارو / بلوت / الكذابين)</h2>
+            <p class="muted small-note">اختر الغرفة النشطة وحدد الورقة المطلوبة لإضافتها مباشرة في يدك أو يد أي لاعب.</p>
+          </div>
+          <button type="button" class="btn btn-sm btn-outline" id="rig-refresh-btn">🔄 تحديث الغرف</button>
+        </div>
+
+        <form method="POST" action="{{ url_for('admin_give_card') }}" class="form-stack" id="rig-card-form">
+          <div class="grid-3">
+            <div class="form-group">
+              <label for="rig-room-select">الغرفة النشطة</label>
+              <select id="rig-room-select" name="room_code" required>
+                {% for r in active_card_rooms %}
+                  <option value="{{ r['room_code'] }}" data-game="{{ r['game_type'] }}">{{ r['game_title'] }} — غرفة {{ r['room_code'] }} ({{ r['mode'] }})</option>
+                {% else %}
+                  <option value="">لا توجد غرف ورق نشطة حالياً</option>
+                {% endfor %}
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label for="rig-seat-select">اللاعب</label>
+              <select id="rig-seat-select" name="seat" required>
+                {% if active_card_rooms %}
+                  {% set r0 = active_card_rooms[0] %}
+                  {% for p in r0['players'] %}
+                    <option value="{{ p['seat'] }}" {% if p['seat'] == r0['default_seat'] %}selected{% endif %}>
+                      {{ p['username'] }}{% if p['is_bot'] %} (بوت){% endif %}
+                    </option>
+                  {% endfor %}
+                {% else %}
+                  <option value="0">المقعد 1</option>
+                {% endif %}
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label for="rig-mode-select">طريقة الترسيب</label>
+              <select id="rig-mode-select" name="grant_mode">
+                <option value="auto" selected>تلقائي (إضافة في الجاكارو/كذابين، واستبدال في البلوت)</option>
+                <option value="add">إضافة ورقة مباشرة لليد</option>
+                <option value="replace">استبدال أضعف ورقة في اليد</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="grid-3">
+            <div class="form-group">
+              <label for="rig-rank-select">الورقة / الرقم</label>
+              <select id="rig-rank-select" name="rank">
+                <option value="JOKER">★ الجوكر (جاكارو فقط)</option>
+                <option value="A" selected>A — الآكة</option>
+                <option value="K">K — الشيخ / الشايب</option>
+                <option value="Q">Q — الملكة / البنت</option>
+                <option value="J">J — الجنرال / الولد</option>
+                <option value="10">10</option>
+                <option value="9">9</option>
+                <option value="8">8</option>
+                <option value="7">7</option>
+                <option value="6">6 (جاكارو / كذابين)</option>
+                <option value="5">5 (جاكارو / كذابين)</option>
+                <option value="4">4 (جاكارو / كذابين)</option>
+                <option value="3">3 (جاكارو / كذابين)</option>
+                <option value="2">2 (جاكارو / كذابين)</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label for="rig-suit-select">الشكل</label>
+              <select id="rig-suit-select" name="suit">
+                <option value="S">♠ بستوني (سبيت)</option>
+                <option value="H">♥ هاص (قلب أحمر)</option>
+                <option value="D">♦ ديمن (معيّن)</option>
+                <option value="C">♣ شيريا (زهرة)</option>
+              </select>
+            </div>
+
+            <div class="form-group" style="display: flex; align-items: flex-end;">
+              <button type="submit" class="btn btn-primary btn-block" id="rig-submit-btn" {% if not active_card_rooms %}disabled{% endif %}>
+                ✨ ترسيب الورقة الآن
+              </button>
+            </div>
+          </div>
+        </form>
+
+        <hr class="divider">
+
+        <div class="section-head" style="margin-bottom: 0.65rem;">
+          <h3 style="margin:0;">👁️ أوراق جميع اللاعبين في هذه الغرفة (تحديث تلقائي)</h3>
+          <span class="muted small-note" id="rig-hands-room-label"></span>
+        </div>
+        <div id="rig-hands-board" class="rig-hands-grid">
+          <p class="muted small-note">لا توجد غرف ورق نشطة لعرض أوراقها الآن.</p>
+        </div>
+      </section>
+    </div>
+
+    <!-- SECTION: SNAKE LEADERBOARD MANAGEMENT -->
+    <div class="admin-panel-group" data-admin-panel="snake" id="sec-snake">
+      <!-- Snake Score Management -->
+      <section class="card" id="admin-snake-section">
+        <div class="section-head">
+          <div>
+            <h2>🐍 إدارة نقاط ثعبان النوكيا</h2>
+            <p class="muted small-note">تحكم في أعلى نقاط أي لاعب في لعبة الثعبان أو صفّرها بالكامل</p>
+          </div>
+          <form method="POST" action="{{ url_for('admin_snake_reset_all') }}" onsubmit="return confirm('هل تريد تصفير جميع نقاط الثعابين؟');">
+            <button type="submit" class="btn btn-danger-outline btn-sm">🧹 تصفير جميع نقاط الثعابين</button>
+          </form>
+        </div>
+
+        <form method="POST" action="{{ url_for('admin_snake_update') }}" class="inline-form" style="margin: 0.9rem 0;">
+          <select name="user_id" required>
+            {% for u in players %}
+              <option value="{{ u['id'] }}">{{ u['username'] }}</option>
+            {% endfor %}
+          </select>
+          <input type="number" name="best_score" min="0" max="999999" step="10" value="0" placeholder="النقاط الجديدة" required style="max-width: 140px;">
+          <button type="submit" class="btn btn-primary btn-sm">🐍 تعيين نقاط اللاعب</button>
+        </form>
+
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>اللاعب</th>
+                <th>أعلى نقاط الثعبان</th>
+                <th>تعديل / تصفير</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for s in snake_scores %}
+              <tr>
+                <td><strong>{{ s['username'] }}</strong></td>
+                <td class="gold bold">{{ s['best_score'] }}</td>
+                <td>
+                  <div class="actions-cell">
+                    <form method="POST" action="{{ url_for('admin_snake_update') }}" class="inline-form">
+                      <input type="hidden" name="user_id" value="{{ s['user_id'] }}">
+                      <input type="number" name="best_score" value="{{ s['best_score'] }}" min="0" max="999999" style="width: 95px;">
+                      <button type="submit" class="btn btn-sm btn-outline">💾 حفظ</button>
+                    </form>
+                    <form method="POST" action="{{ url_for('admin_snake_update') }}">
+                      <input type="hidden" name="user_id" value="{{ s['user_id'] }}">
+                      <input type="hidden" name="best_score" value="0">
+                      <button type="submit" class="btn btn-sm btn-danger-outline">0️⃣ تصفير</button>
+                    </form>
+                  </div>
+                </td>
+              </tr>
+              {% else %}
+              <tr>
+                <td colspan="3" class="empty-cell">لا توجد نقاط مسجلة في الثعبان حالياً.</td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+
+    <!-- SECTION: QUESTIONS BANK & ADD -->
+    <div class="admin-panel-group" data-admin-panel="questions" id="sec-questions">
+      <section class="card">
+        <details open>
+          <summary style="cursor:pointer; font-size:1.15rem; font-weight:800;">⚽ إضافة لغز جديد (كرة قدم / علم / خريطة دولة)</summary>
+          <form method="POST" action="{{ url_for('admin_add_question') }}" enctype="multipart/form-data" class="form-stack" style="margin-top:0.9rem;">
+            <div class="form-group">
+              <label for="q-input">نص السؤال / اللغز</label>
+              <textarea id="q-input" name="question_text" rows="2" placeholder="اكتب لغز كرة القدم أو سؤال العلم أو الخريطة هنا..." required></textarea>
+            </div>
+
+            <div class="grid-3">
+              <div class="form-group">
+                <label for="add-flag-select">اختر علم دولة جاهز</label>
+                <select id="add-flag-select" name="flag_code" class="flag-select">
+                  <option value="">بدون علم</option>
+                  {% for code, label in builtin_flags %}
+                    <option value="{{ code }}">{{ label }}</option>
+                  {% endfor %}
+                </select>
+              </div>
+              <div class="form-group">
+                <label for="add-map-select">أو اختر خريطة دولة جاهزة</label>
+                <select id="add-map-select" name="map_code" class="map-select">
+                  <option value="">بدون خريطة</option>
+                  {% for code, label in builtin_maps %}
+                    <option value="{{ code }}">{{ label }}</option>
+                  {% endfor %}
+                </select>
+              </div>
+              <div class="form-group">
+                <label for="add-image-file">أو ارفع صورة من جهازك</label>
+                <input type="file" id="add-image-file" name="image_file" accept="image/*">
+              </div>
+            </div>
+            <div id="add-flag-preview-wrap" class="flag-preview-wrap hidden">
+              <img id="add-flag-preview" src="" alt="معاينة الصورة" class="flag-preview">
+            </div>
+
+            <div class="grid-2">
+              <div class="form-group">
+                <label>الخيار أ</label>
+                <input type="text" name="option_a" placeholder="الإجابة الأولى" required>
+              </div>
+              <div class="form-group">
+                <label>الخيار ب</label>
+                <input type="text" name="option_b" placeholder="الإجابة الثانية" required>
+              </div>
+              <div class="form-group">
+                <label>الخيار ج</label>
+                <input type="text" name="option_c" placeholder="الإجابة الثالثة" required>
+              </div>
+              <div class="form-group">
+                <label>الخيار د</label>
+                <input type="text" name="option_d" placeholder="الإجابة الرابعة" required>
+              </div>
+            </div>
+
+            <div class="grid-3">
+              <div class="form-group">
+                <label>الإجابة الصحيحة</label>
+                <select name="correct_index" required>
+                  <option value="0">أ (الخيار الأول)</option>
+                  <option value="1">ب (الخيار الثاني)</option>
+                  <option value="2">ج (الخيار الثالث)</option>
+                  <option value="3">د (الخيار الرابع)</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label>التصنيف</label>
+                <input type="text" name="category" value="ألغاز اللاعبين" placeholder="مثال: كأس العالم" required>
+              </div>
+              <div class="form-group">
+                <label>النقاط</label>
+                <input type="number" name="points" value="10" min="1" max="100" required>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label>معلومة / تلميح يظهر بعد الإجابة (اختياري)</label>
+              <input type="text" name="hint" placeholder="معلومة سريعة توضح الإجابة الصحيحة">
+            </div>
+
+            <div>
+              <button type="submit" class="btn btn-primary">➕ حفظ اللغز</button>
+            </div>
+          </form>
+        </details>
+      </section>
+
+      <section class="card" style="margin-top: 1.15rem;">
+        <div class="section-head">
+          <h2>📚 بنك ألغاز كرة القدم (<span id="admin-q-visible-count">{{ questions|length }}</span> / {{ questions|length }})</h2>
+        </div>
+
+        <div class="admin-filter-bar">
+          <input type="search" id="admin-q-search" placeholder="🔍 ابحث في نص السؤال أو التصنيف...">
+          <select id="admin-q-cat">
+            <option value="">كل التصنيفات</option>
+          </select>
+        </div>
+
+        <div class="questions-list" id="admin-questions-list" style="margin-top: 0.85rem;">
+          {% for q in questions %}
+          <details class="question-item" data-q-text="{{ (q['question_text'] ~ ' ' ~ q['category'])|lower }}" data-q-cat="{{ q['category'] }}">
+            <summary>
+              <span class="q-sum-title">
+                {% if q['image_url'] %}🏳️ {% endif %}#{{ q['id'] }} — {{ q['question_text'] }}
+              </span>
+              <span class="q-sum-meta">
+                <span class="badge badge-category">{{ q['category'] }}</span>
+                <span class="badge badge-points">{{ q['points'] }} نقطة</span>
+              </span>
+            </summary>
+            <div class="question-item-body">
+              <form method="POST" action="{{ url_for('admin_edit_question', question_id=q['id']) }}" enctype="multipart/form-data" class="form-stack">
+                {% if q['image_url'] %}
+                  <div class="flag-preview-wrap">
+                    <img src="{{ q['image_url'] }}" alt="صورة السؤال" class="flag-preview">
+                  </div>
+                {% endif %}
+                <div class="grid-3">
+                  <div class="form-group">
+                    <label>تغيير / اختيار علم</label>
+                    <select name="flag_code">
+                      <option value="">إبقاء الصورة الحالية</option>
+                      <option value="__none__">إزالة الصورة</option>
+                      {% for code, label in builtin_flags %}
+                        <option value="{{ code }}" {% if q['image_url'] == '/static/flags/' ~ code ~ '.svg' %}selected{% endif %}>{{ label }}</option>
+                      {% endfor %}
+                    </select>
+                  </div>
+                  <div class="form-group">
+                    <label>أو اختيار خريطة دولة</label>
+                    <select name="map_code">
+                      <option value="">إبقاء الصورة الحالية</option>
+                      <option value="__none__">إزالة الصورة</option>
+                      {% for code, label in builtin_maps %}
+                        <option value="{{ code }}" {% if q['image_url'] == '/static/maps/' ~ code ~ '.svg' %}selected{% endif %}>{{ label }}</option>
+                      {% endfor %}
+                    </select>
+                  </div>
+                  <div class="form-group">
+                    <label>أو رفع صورة جديدة</label>
+                    <input type="file" name="image_file" accept="image/*">
+                  </div>
+                </div>
+                <div class="form-group">
+                  <label>نص السؤال</label>
+                  <textarea name="question_text" rows="2" required>{{ q['question_text'] }}</textarea>
+                </div>
+                <div class="grid-2">
+                  <div class="form-group">
+                    <label>أ</label>
+                    <input type="text" name="option_a" value="{{ q['option_a'] }}" required>
+                  </div>
+                  <div class="form-group">
+                    <label>ب</label>
+                    <input type="text" name="option_b" value="{{ q['option_b'] }}" required>
+                  </div>
+                  <div class="form-group">
+                    <label>ج</label>
+                    <input type="text" name="option_c" value="{{ q['option_c'] }}" required>
+                  </div>
+                  <div class="form-group">
+                    <label>د</label>
+                    <input type="text" name="option_d" value="{{ q['option_d'] }}" required>
+                  </div>
+                </div>
+                <div class="grid-3">
+                  <div class="form-group">
+                    <label>الإجابة الصحيحة</label>
+                    <select name="correct_index">
+                      <option value="0" {% if q['correct_index'] == 0 %}selected{% endif %}>أ</option>
+                      <option value="1" {% if q['correct_index'] == 1 %}selected{% endif %}>ب</option>
+                      <option value="2" {% if q['correct_index'] == 2 %}selected{% endif %}>ج</option>
+                      <option value="3" {% if q['correct_index'] == 3 %}selected{% endif %}>د</option>
+                    </select>
+                  </div>
+                  <div class="form-group">
+                    <label>التصنيف</label>
+                    <input type="text" name="category" value="{{ q['category'] }}" required>
+                  </div>
+                  <div class="form-group">
+                    <label>النقاط</label>
+                    <input type="number" name="points" value="{{ q['points'] }}" min="1" max="100" required>
+                  </div>
+                </div>
+                <div class="form-group">
+                  <label>المعلومة بعد الإجابة</label>
+                  <input type="text" name="hint" value="{{ q['hint'] }}">
+                </div>
+                <div class="q-edit-actions">
+                  <button type="submit" class="btn btn-primary btn-sm">💾 حفظ التعديلات</button>
+                </div>
+              </form>
+              <form method="POST" action="{{ url_for('admin_delete_question', question_id=q['id']) }}" onsubmit="return confirm('هل تريد حذف هذا اللغز؟');" class="delete-q-form">
+                <button type="submit" class="btn btn-danger-outline btn-sm">🗑️ حذف اللغز</button>
+              </form>
+            </div>
+          </details>
+          {% endfor %}
+        </div>
+      </section>
+    </div>
+
+    <!-- SECTION: ADMIN SETTINGS & SMTP -->
+    <div class="admin-panel-group" data-admin-panel="settings" id="sec-settings">
+      <div class="admin-grid">
+        <section class="card">
+          <h2>⚙️ إعدادات التسجيل وكلمة مرور Admin</h2>
+          <form method="POST" action="{{ url_for('admin_update_settings') }}" class="form-stack">
+            <label class="checkbox-row">
+              <input type="checkbox" name="allow_self_register" value="1" {% if allow_self_register %}checked{% endif %}>
+              <span>السماح للاعبين الجدد بإنشاء حساب تلقائياً عند أول دخول باسمهم وبريدهم</span>
+            </label>
+            <button type="submit" class="btn btn-outline">حفظ الإعدادات</button>
+          </form>
+
+          <hr class="divider">
+
+          <form method="POST" action="{{ url_for('admin_change_password') }}" class="form-stack">
+            <div class="form-group">
+              <label for="new-admin-pw">تغيير كلمة مرور Admin</label>
+              <input type="password" id="new-admin-pw" name="new_password" placeholder="كلمة المرور الجديدة (4 أحرف فأكثر)" required minlength="4">
+            </div>
+            <button type="submit" class="btn btn-outline">تحديث كلمة مرور Admin</button>
+          </form>
+
+          <hr class="divider">
+
+          <form method="POST" action="{{ url_for('admin_reset_all_scores') }}" onsubmit="return confirm('هل أنت متأكد من تصفير نقاط وإجابات جميع اللاعبين؟');">
+            <button type="submit" class="btn btn-danger-outline btn-block">🔄 تصفير نقاط جميع اللاعبين</button>
+          </form>
+        </section>
+
+        <section class="card">
+          <h2>📧 إعدادات إرسال البريد التلقائي (SMTP) — اختياري</h2>
+          <p class="muted small-note">عند تفعيل SMTP يتم إرسال روابط استعادة كلمة المرور تلقائياً إلى بريد اللاعب.</p>
+          <form method="POST" action="{{ url_for('admin_update_smtp') }}" class="form-stack" style="margin-top: 0.75rem;">
+            <div class="grid-2">
+              <div class="form-group">
+                <label>خادم SMTP</label>
+                <input type="text" name="smtp_host" value="{{ smtp_cfg['host'] }}" placeholder="smtp.gmail.com" dir="ltr">
+              </div>
+              <div class="form-group">
+                <label>المنفذ</label>
+                <input type="text" name="smtp_port" value="{{ smtp_cfg['port'] }}" placeholder="587" dir="ltr">
+              </div>
+            </div>
+            <div class="grid-2">
+              <div class="form-group">
+                <label>بريد المرسل</label>
+                <input type="email" name="smtp_user" value="{{ smtp_cfg['user'] }}" placeholder="your@gmail.com" dir="ltr">
+              </div>
+              <div class="form-group">
+                <label>كلمة مرور التطبيق (App Password)</label>
+                <input type="password" name="smtp_password" placeholder="{% if smtp_cfg['has_pw'] %}محفوظة (اتركه فارغاً للإبقاء){% else %}كلمة مرور التطبيق{% endif %}" dir="ltr">
+              </div>
+            </div>
+            <button type="submit" class="btn btn-sm btn-primary">💾 حفظ إعدادات البريد</button>
+          </form>
+        </section>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  // Admin Sidebar Navigation + Tab Persistence + Live Filters
+  (function () {
+    const STORAGE_KEY = "adminActiveTab";
+    const sidebar = document.getElementById("admin-sidebar");
+    const toggleBtn = document.getElementById("admin-sidebar-toggle");
+    const navBtns = Array.from(document.querySelectorAll(".admin-nav-btn[data-admin-tab]"));
+    const jumpBtns = Array.from(document.querySelectorAll("[data-jump-tab]"));
+    const panels = Array.from(document.querySelectorAll(".admin-panel-group[data-admin-panel]"));
+
+    const HASH_TO_TAB = {
+      "#sec-overview": "overview",
+      "#sec-players": "players",
+      "#sec-support": "support",
+      "#sec-reviews": "reviews",
+      "#sec-supervisors-name": "supervisors-name",
+      "#admin-supervisors-section": "supervisors-name",
+      "#sec-supervisors-powers": "supervisors-powers",
+      "#admin-privileged-section": "supervisors-powers",
+      "#admin-celebs-section": "supervisors-powers",
+      "#admin-numbers-section": "supervisors-powers",
+      "#sec-games": "games",
+      "#admin-card-rig": "games",
+      "#sec-snake": "snake",
+      "#admin-snake-section": "snake",
+      "#sec-questions": "questions",
+      "#sec-settings": "settings",
+      "#all": "all",
+    };
+
+    function activateTab(tab, persist) {
+      if (!tab) tab = "overview";
+      const valid = navBtns.some((b) => b.dataset.adminTab === tab);
+      if (!valid) tab = "overview";
+
+      navBtns.forEach((b) => b.classList.toggle("active", b.dataset.adminTab === tab));
+      panels.forEach((p) => {
+        const show = tab === "all" || p.dataset.adminPanel === tab;
+        p.classList.toggle("hidden-panel", !show);
+      });
+
+      if (persist) {
+        try { localStorage.setItem(STORAGE_KEY, tab); } catch (_) {}
+      }
+      if (sidebar && sidebar.classList.contains("is-open")) {
+        sidebar.classList.remove("is-open");
+        if (toggleBtn) toggleBtn.setAttribute("aria-expanded", "false");
+      }
+    }
+
+    if (toggleBtn && sidebar) {
+      toggleBtn.addEventListener("click", () => {
+        const open = sidebar.classList.toggle("is-open");
+        toggleBtn.setAttribute("aria-expanded", open ? "true" : "false");
+      });
+    }
+
+    navBtns.forEach((btn) => {
+      btn.addEventListener("click", () => activateTab(btn.dataset.adminTab, true));
+    });
+
+    jumpBtns.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        activateTab(btn.dataset.jumpTab, true);
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      });
+    });
+
+    // Preserve active tab across form POST submissions
+    document.querySelectorAll(".admin-main form").forEach((frm) => {
+      frm.addEventListener("submit", () => {
+        const grp = frm.closest(".admin-panel-group[data-admin-panel]");
+        if (grp && grp.dataset.adminPanel) {
+          try { localStorage.setItem(STORAGE_KEY, grp.dataset.adminPanel); } catch (_) {}
+        }
+      });
+    });
+
+    // Resolve initial tab from URL ?tab=, #hash, or saved localStorage
+    const params = new URLSearchParams(window.location.search);
+    const qTab = params.get("tab");
+    const hTab = HASH_TO_TAB[window.location.hash];
+    let saved = "overview";
+    try { saved = localStorage.getItem(STORAGE_KEY) || "overview"; } catch (_) {}
+    activateTab(qTab || hTab || saved, false);
+
+    // Live Player Search
+    const playerSearch = document.getElementById("admin-player-search");
+    const playerRows = Array.from(document.querySelectorAll(".admin-player-row"));
+    const playerCountEl = document.getElementById("admin-players-visible-count");
+    if (playerSearch && playerRows.length) {
+      playerSearch.addEventListener("input", () => {
+        const q = playerSearch.value.trim().toLowerCase();
+        let shown = 0;
+        playerRows.forEach((row) => {
+          const hay = row.dataset.search || "";
+          const ok = !q || hay.includes(q);
+          row.style.display = ok ? "" : "none";
+          if (ok) shown += 1;
+        });
+        if (playerCountEl) playerCountEl.textContent = String(shown);
+      });
+    }
+
+    // Live Question Search + Category Filter
+    const qSearch = document.getElementById("admin-q-search");
+    const qCat = document.getElementById("admin-q-cat");
+    const qItems = Array.from(document.querySelectorAll("#admin-questions-list .question-item"));
+    const qCountEl = document.getElementById("admin-q-visible-count");
+    if (qCat && qItems.length) {
+      const cats = Array.from(new Set(qItems.map((el) => el.dataset.qCat).filter(Boolean))).sort();
+      cats.forEach((c) => {
+        const opt = document.createElement("option");
+        opt.value = c;
+        opt.textContent = c;
+        qCat.appendChild(opt);
+      });
+    }
+    function filterQuestions() {
+      const txt = (qSearch ? qSearch.value : "").trim().toLowerCase();
+      const cat = qCat ? qCat.value : "";
+      let shown = 0;
+      qItems.forEach((el) => {
+        const okText = !txt || (el.dataset.qText || "").includes(txt);
+        const okCat = !cat || (el.dataset.qCat || "") === cat;
+        const ok = okText && okCat;
+        el.style.display = ok ? "" : "none";
+        if (ok) shown += 1;
+      });
+      if (qCountEl) qCountEl.textContent = String(shown);
+    }
+    if (qSearch) qSearch.addEventListener("input", filterQuestions);
+    if (qCat) qCat.addEventListener("change", filterQuestions);
+  })();
+
+  // Live Card Rig & Hand Monitor
+  (function () {
+    let roomsData = {{ active_card_rooms | tojson }};
+    const SUIT_SYM = { S: "♠", H: "♥", D: "♦", C: "♣", "★": "★" };
+    const roomSel = document.getElementById("rig-room-select");
+    const seatSel = document.getElementById("rig-seat-select");
+    const rankSel = document.getElementById("rig-rank-select");
+    const suitSel = document.getElementById("rig-suit-select");
+    const submitBtn = document.getElementById("rig-submit-btn");
+    const refreshBtn = document.getElementById("rig-refresh-btn");
+    const handsBoard = document.getElementById("rig-hands-board");
+    const handsRoomLabel = document.getElementById("rig-hands-room-label");
+
+    function escapeHtml(s) {
+      const d = document.createElement("div");
+      d.textContent = s == null ? "" : String(s);
+      return d.innerHTML;
+    }
+
+    function renderRoomHands(rm) {
+      if (!handsBoard) return;
+      if (!rm || !Array.isArray(rm.player_hands) || rm.player_hands.length === 0) {
+        if (handsRoomLabel) handsRoomLabel.textContent = "";
+        handsBoard.innerHTML = '<p class="muted small-note">لا توجد غرف ورق نشطة لعرض أوراقها الآن.</p>';
+        return;
+      }
+      if (handsRoomLabel) {
+        handsRoomLabel.textContent = `${rm.game_title} — غرفة ${rm.room_code}`;
+      }
+      handsBoard.innerHTML = rm.player_hands.map((ph) => {
+        const cardsHtml = (ph.cards || []).map((c) => {
+          const isRed = c.r === "JOKER" || c.s === "H" || c.s === "D";
+          const rTxt = c.r === "JOKER" ? "★" : escapeHtml(c.r);
+          const sTxt = c.r === "JOKER" ? "جوكر" : escapeHtml(SUIT_SYM[c.s] || c.s);
+          return `<span class="mini-play-card ${isRed ? "is-red" : ""}"><strong>${rTxt}</strong><span>${sTxt}</span></span>`;
+        }).join("");
+        return `
+          <div class="rig-player-board ${ph.is_turn ? "is-turn" : ""}">
+            <div class="rig-player-head">
+              <strong>${ph.is_bot ? "🤖" : "👤"} ${escapeHtml(ph.username)}</strong>
+              <div>
+                ${ph.is_turn ? '<span class="badge badge-ok">🟢 دوره</span>' : ''}
+                <span class="badge badge-points">${(ph.cards || []).length} أوراق</span>
+              </div>
+            </div>
+            <div class="rig-cards-row" dir="ltr">${cardsHtml || '<span class="muted small-note">لا توجد أوراق</span>'}</div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function populateSeats(preserveSeat) {
+      if (!roomSel || !seatSel) return;
+      const code = roomSel.value;
+      const rm = roomsData.find((r) => r.room_code === code);
+      if (!rm) {
+        seatSel.innerHTML = '<option value="0">المقعد 1</option>';
+        if (submitBtn) submitBtn.disabled = true;
+        renderRoomHands(null);
+        return;
+      }
+      if (submitBtn) submitBtn.disabled = false;
+      const targetSeat = preserveSeat != null ? Number(preserveSeat) : rm.default_seat;
+      seatSel.innerHTML = rm.players.map((p) =>
+        `<option value="${p.seat}" ${p.seat === targetSeat ? "selected" : ""}>${escapeHtml(p.username)}${p.is_bot ? " (بوت)" : ""}</option>`
+      ).join("");
+      renderRoomHands(rm);
+    }
+
+    async function refreshRooms(silent) {
+      if (refreshBtn && !silent) refreshBtn.textContent = "⏳...";
+      try {
+        const res = await fetch("/admin/games/active-cards");
+        if (res.ok) {
+          const data = await res.json();
+          const prevCode = roomSel ? roomSel.value : "";
+          const prevSeat = seatSel ? seatSel.value : null;
+          roomsData = data.rooms || [];
+          if (roomsData.length === 0) {
+            roomSel.innerHTML = '<option value="">لا توجد غرف ورق نشطة حالياً</option>';
+            populateSeats(null);
+          } else {
+            roomSel.innerHTML = roomsData.map((r) =>
+              `<option value="${escapeHtml(r.room_code)}" data-game="${escapeHtml(r.game_type)}">${escapeHtml(r.game_title)} — غرفة ${escapeHtml(r.room_code)} (${escapeHtml(r.mode)})</option>`
+            ).join("");
+            if (prevCode && roomsData.some((r) => r.room_code === prevCode)) {
+              roomSel.value = prevCode;
+              populateSeats(prevSeat);
+            } else {
+              populateSeats(null);
+            }
+          }
+        }
+      } catch (_) {}
+      if (refreshBtn && !silent) refreshBtn.textContent = "🔄 تحديث الغرف";
+    }
+
+    if (roomSel) roomSel.addEventListener("change", () => populateSeats(null));
+    if (rankSel && suitSel) {
+      rankSel.addEventListener("change", () => {
+        suitSel.disabled = rankSel.value === "JOKER";
+      });
+    }
+    if (refreshBtn) {
+      refreshBtn.addEventListener("click", () => refreshRooms(false));
+    }
+
+    populateSeats(null);
+    setInterval(() => refreshRooms(true), 2000);
+  })();
+</script>
+{% endblock %}

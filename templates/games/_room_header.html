@@ -1,0 +1,134 @@
+<div class="chess-topbar-strip">
+  <div class="chess-room-badges">
+    <a href="{{ url_for('games.game_lobby', game_type=initial_data['game_type']) }}" class="btn btn-outline btn-sm">⬅ العودة</a>
+    <span class="badge badge-category">{{ info.title }}</span>
+    <span class="badge badge-points" dir="ltr">غرفة: {{ room_code }}</span>
+    <span class="badge badge-ok">{{ initial_data['mode'] }}</span>
+  </div>
+  <div class="chess-top-actions">
+    <button type="button" id="copy-room-code-btn" class="btn btn-outline btn-sm" data-code="{{ room_code }}">📋 نسخ الكود ({{ room_code }})</button>
+  </div>
+</div>
+
+{% if is_admin_user and initial_data['game_type'] in ('jackaroo', 'baloot', 'liars') %}
+<!-- Side Admin Floating Dock: visible immediately on entering Jackaroo / Baloot / Liar's -->
+<div class="admin-side-dock" id="admin-side-dock">
+  <button type="button" id="admin-quick-rig-btn" class="btn admin-side-rig-btn">
+    🃏 أقدر أختار أي ورقة تترسب لي
+  </button>
+
+  <section id="admin-quick-rig-panel" class="card admin-side-rig-panel hidden">
+    <div class="section-head" style="margin-bottom: 0.5rem;">
+      <strong>🃏 اختر أي ورقة تترسب لك</strong>
+      <button type="button" id="quick-rig-close" class="btn btn-sm btn-outline">✖</button>
+    </div>
+
+    <div class="rig-suit-tabs" id="quick-rig-suits" dir="ltr">
+      <button type="button" class="btn btn-sm btn-primary" data-suit="S">♠</button>
+      <button type="button" class="btn btn-sm btn-outline" data-suit="H" style="color:#f87171;">♥</button>
+      <button type="button" class="btn btn-sm btn-outline" data-suit="D" style="color:#f87171;">♦</button>
+      <button type="button" class="btn btn-sm btn-outline" data-suit="C">♣</button>
+    </div>
+
+    <div class="rig-card-grid" id="quick-rig-cards" dir="ltr">
+      {% if initial_data['game_type'] == 'jackaroo' %}
+        <button type="button" class="play-card is-red rig-pick-card" data-rank="JOKER" style="width:auto; min-width:74px; padding:0 8px;">
+          <span class="pc-rank">★</span>
+          <span class="pc-suit" style="font-size:0.8rem;">جوكر</span>
+        </button>
+      {% endif %}
+      {% set grid_ranks = ['A','K','Q','J','10','9','8','7'] if initial_data['game_type'] == 'baloot' else ['A','K','Q','J','10','9','8','7','6','5','4','3','2'] %}
+      {% for rk in grid_ranks %}
+        <button type="button" class="play-card rig-pick-card" data-rank="{{ rk }}" style="width:46px; height:64px;">
+          <span class="pc-rank" style="font-size:0.95rem;">{{ rk }}</span>
+          <span class="pc-suit rig-card-suit-lbl" style="font-size:1rem;">♠</span>
+        </button>
+      {% endfor %}
+    </div>
+
+    <div class="small-note emerald bold" id="quick-rig-msg" style="margin-top:0.55rem; min-height:1.2em;"></div>
+  </section>
+</div>
+
+<script>
+  (function () {
+    const toggleBtn = document.getElementById("admin-quick-rig-btn");
+    const closeBtn = document.getElementById("quick-rig-close");
+    const panel = document.getElementById("admin-quick-rig-panel");
+    const suitsBox = document.getElementById("quick-rig-suits");
+    const cardsBox = document.getElementById("quick-rig-cards");
+    const msgEl = document.getElementById("quick-rig-msg");
+    const SUIT_SYM = { S: "♠", H: "♥", D: "♦", C: "♣" };
+    let activeSuit = "S";
+
+    if (toggleBtn && panel) {
+      toggleBtn.addEventListener("click", () => panel.classList.toggle("hidden"));
+    }
+    if (closeBtn && panel) {
+      closeBtn.addEventListener("click", () => panel.classList.add("hidden"));
+    }
+    if (suitsBox && cardsBox) {
+      suitsBox.addEventListener("click", (e) => {
+        const b = e.target.closest("button[data-suit]");
+        if (!b) return;
+        activeSuit = b.dataset.suit;
+        suitsBox.querySelectorAll("button").forEach((btn) => {
+          btn.classList.toggle("btn-primary", btn === b);
+          btn.classList.toggle("btn-outline", btn !== b);
+        });
+        const isRed = activeSuit === "H" || activeSuit === "D";
+        cardsBox.querySelectorAll(".rig-pick-card").forEach((cardBtn) => {
+          if (cardBtn.dataset.rank === "JOKER") return;
+          cardBtn.classList.toggle("is-red", isRed);
+          const lbl = cardBtn.querySelector(".rig-card-suit-lbl");
+          if (lbl) lbl.textContent = SUIT_SYM[activeSuit] || activeSuit;
+        });
+      });
+
+      cardsBox.addEventListener("click", async (e) => {
+        const cardBtn = e.target.closest(".rig-pick-card[data-rank]");
+        if (!cardBtn) return;
+        const rank = cardBtn.dataset.rank;
+        const mySeat = window.ARCADE_INIT && typeof window.ARCADE_INIT.my_seat === "number" ? window.ARCADE_INIT.my_seat : 0;
+        const res = await fetch("/admin/games/give-card", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            room_code: {{ room_code | tojson }},
+            seat: mySeat,
+            rank: rank,
+            suit: activeSuit,
+            grant_mode: "auto",
+          }),
+        });
+        const data = await res.json();
+        if (msgEl) msgEl.textContent = res.ok ? data.message : (data.error || "تعذر الترسيب");
+        if (res.ok) {
+          window.dispatchEvent(new Event("arcade-force-refresh"));
+        }
+      });
+    }
+  })();
+</script>
+{% endif %}
+
+<section id="arcade-wait-banner" class="card share-card {% if initial_data['status'] != 'waiting' %}hidden{% endif %}">
+  <div class="section-head" style="flex-wrap:wrap; gap:0.65rem;">
+    <div>
+      <strong>⏳ بانتظار انضمام اللاعبين (<span id="wait-player-count">{{ initial_data['players']|length }}</span> / {{ initial_data['max_players'] }})</strong>
+      <p class="muted small-note" style="margin: 0.25rem 0 0;">أعطِ أصدقاءك كود الغرفة <code dir="ltr">{{ room_code }}</code> أو ادعُ أي لاعب متصل مباشرة.</p>
+    </div>
+    <div class="inline-form" style="flex-wrap:wrap;">
+      <button type="button" class="btn btn-primary btn-sm open-invite-btn" data-invite-room="{{ room_code }}" data-invite-game="{{ initial_data['game_type'] }}">📨 دعوة لاعب متصل</button>
+      {% if info.supports_bots and initial_data['creator_user_id'] == g.user['id'] %}
+        {% set room_diff = initial_data.get('state', {}).get('bot_difficulty', 'medium') %}
+        <select id="fill-bot-difficulty" class="input-sm">
+          <option value="easy" {% if room_diff == 'easy' %}selected{% endif %}>🟢 سهل</option>
+          <option value="medium" {% if room_diff == 'medium' %}selected{% endif %}>🟡 متوسط</option>
+          <option value="hard" {% if room_diff == 'hard' %}selected{% endif %}>🔴 صعب</option>
+        </select>
+        <button type="button" id="btn-fill-bots" class="btn btn-outline btn-sm">🤖 إكمال بالبوتات والبدء</button>
+      {% endif %}
+    </div>
+  </div>
+</section>

@@ -1,0 +1,154 @@
+{% extends "base.html" %}
+{% block title %}تقييم التطبيق - لمّة الأبطال{% endblock %}
+
+{% block content %}
+<section class="card reviews-hero">
+  <div class="reviews-hero-top">
+    <div>
+      <h1>⭐ تقييم التطبيق</h1>
+      <p class="muted">شاركنا تقييمك للتطبيق واكتب رأيك واقتراحاتك في قسم <strong>ملاحظاتكم</strong>!</p>
+    </div>
+    <div class="reviews-score-box">
+      <div class="reviews-avg-num">⭐ {{ summary.avg }}<span> / 5</span></div>
+      <div class="muted small-note">من إجمالي <strong>{{ summary.count }}</strong> تقييم</div>
+    </div>
+  </div>
+
+  <div class="reviews-dist-grid">
+    {% for star in [5, 4, 3, 2, 1] %}
+      {% set cnt = summary.dist.get(star, 0) %}
+      {% set pct = ((cnt * 100 / summary.count) | round(0) | int) if summary.count > 0 else 0 %}
+      <div class="rating-dist-row">
+        <span class="dist-star-lbl">{{ star }} ★</span>
+        <div class="dist-bar-track">
+          <div class="dist-bar-fill" style="width: {{ pct }}%;"></div>
+        </div>
+        <span class="dist-cnt muted small-note">{{ cnt }}</span>
+      </div>
+    {% endfor %}
+  </div>
+</section>
+
+<div class="reviews-layout">
+  <!-- Notes & Rating Form ("ملاحظاتكم") -->
+  <section class="card reviews-form-card">
+    <div class="section-head" style="margin-bottom: 0.75rem;">
+      <h2>💬 ملاحظاتكم</h2>
+      <span class="badge badge-points">رأيك يهمنا</span>
+    </div>
+    <p class="muted small-note" style="margin-bottom: 0.9rem;">
+      اختر عدد النجوم واكتب ملاحظتك أو اقتراحك عن الألعاب والتطبيق:
+    </p>
+
+    <form method="POST" action="{{ url_for('reviews_page') }}" class="form-stack" id="app-review-form">
+      <input type="hidden" name="rating" id="review-rating-input" value="5">
+
+      <div class="form-group">
+        <label>تقييمك بالنجوم:</label>
+        <div class="rating-stars-picker" id="rating-stars-picker" dir="ltr" role="radiogroup" aria-label="تقييم التطبيق بالنجوم">
+          {% for s in [1, 2, 3, 4, 5] %}
+            <button type="button" class="star-pick-btn is-lit" data-star="{{ s }}" aria-label="{{ s }} نجوم">★</button>
+          {% endfor %}
+        </div>
+        <div class="rating-picked-label" id="rating-picked-label">5 / 5 — أسطوري 🔥</div>
+      </div>
+
+      {% if not g.user %}
+      <div class="form-group">
+        <label for="review-author-name">الاسم (اختياري)</label>
+        <input type="text" id="review-author-name" name="author_name" maxlength="30" placeholder="اسمك أو لقبك (اتركه فارغاً للظهور كـ زائر)">
+      </div>
+      {% else %}
+      <div class="small-note muted">
+        سيظهر تعليقك باسم: <strong>{{ g.user['username'] }}</strong>{% if my_role_badge %} <span class="role-chip {{ 'role-gold' if my_role_is_gold else 'role-mod' }}">{{ my_role_badge }}</span>{% endif %}
+      </div>
+      {% endif %}
+
+      <div class="form-group">
+        <label for="review-comment">ملاحظاتكم ورأيكم</label>
+        <textarea id="review-comment" name="comment" rows="4" maxlength="800" placeholder="اكتب رأيك في الألعاب، الأفكار الجديدة، أو أي ملاحظة لتحسين التطبيق..."></textarea>
+      </div>
+
+      <button type="submit" class="btn btn-primary btn-lg btn-block">⭐ إرسال التقييم والملاحظة</button>
+    </form>
+  </section>
+
+  <!-- Submitted Reviews & Notes List -->
+  <section class="card reviews-list-card">
+    <div class="section-head" style="margin-bottom: 0.75rem;">
+      <h2>🗣️ آراء وملاحظات اللاعبين ({{ reviews|length }})</h2>
+    </div>
+
+    {% if reviews %}
+      <div class="reviews-feed">
+        {% for rv in reviews %}
+          {% set rb = role_badge(rv['author_name']) %}
+          {% set is_gold = role_is_gold(rv['author_name']) %}
+          <article class="review-item-card">
+            <div class="review-item-head">
+              <div class="review-author">
+                <strong>{{ rv['author_name'] or 'زائر' }}</strong>{% if rb %} <span class="role-chip {{ 'role-gold' if is_gold else 'role-mod' }}">{{ rb }}</span>{% endif %}
+              </div>
+              <div class="review-stars-display" dir="ltr" aria-label="{{ rv['rating'] }} من 5">
+                {% for s in range(1, 6) %}
+                  <span class="{{ 'star-on' if s <= rv['rating'] else 'star-off' }}">★</span>
+                {% endfor %}
+              </div>
+            </div>
+            {% if rv['comment'] %}
+              <p class="review-comment-body">{{ rv['comment'] }}</p>
+            {% else %}
+              <p class="review-comment-body muted small-note"><em>تقييم بالنجوم بدون تعليق نصي</em></p>
+            {% endif %}
+            <div class="review-item-foot">
+              <span class="muted small-note" dir="ltr">{{ rv['created_at'] }}</span>
+              {% if is_admin_user or (g.user and rv['user_id'] == g.user['id']) %}
+                <form method="POST" action="{{ url_for('delete_review', review_id=rv['id']) }}" style="margin:0;">
+                  <button type="submit" class="btn btn-danger-outline btn-xs">🗑️ حذف</button>
+                </form>
+              {% endif %}
+            </div>
+          </article>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="flash flash-info" style="margin-top:0.5rem;">
+        لا توجد ملاحظات بعد — كن أول من يقيّم التطبيق ويضع رأيه! ⭐
+      </div>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  (function () {
+    const picker = document.getElementById("rating-stars-picker");
+    const input = document.getElementById("review-rating-input");
+    const label = document.getElementById("rating-picked-label");
+    if (!picker || !input || !label) return;
+
+    const LABELS = {
+      1: "1 / 5 — يحتاج تحسين",
+      2: "2 / 5 — مقبول",
+      3: "3 / 5 — جيد 👍",
+      4: "4 / 5 — ممتاز جداً ⭐",
+      5: "5 / 5 — أسطوري 🔥",
+    };
+
+    const btns = Array.from(picker.querySelectorAll(".star-pick-btn[data-star]"));
+    function applyRating(val) {
+      input.value = String(val);
+      btns.forEach((b) => {
+        b.classList.toggle("is-lit", Number(b.dataset.star) <= val);
+      });
+      label.textContent = LABELS[val] || `${val} / 5`;
+    }
+
+    btns.forEach((b) => {
+      b.addEventListener("click", () => applyRating(Number(b.dataset.star)));
+    });
+    applyRating(Number(input.value) || 5);
+  })();
+</script>
+{% endblock %}

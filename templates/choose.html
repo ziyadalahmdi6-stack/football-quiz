@@ -1,0 +1,191 @@
+{% extends "base.html" %}
+{% block title %}اختر لعبتك - لمّة الأبطال{% endblock %}
+
+{% block content %}
+<section class="choose-hero">
+  <div class="choose-welcome-pill">
+    👋 أهلاً بك يا {{ g.user['username'] }}{% if my_role_badge %} <span class="role-chip {{ 'role-gold' if my_role_is_gold else 'role-mod' }}">{{ my_role_badge }}</span>{% endif %}
+  </div>
+  <h1 class="choose-title">تبغى تلعب ألغاز ولا تبغى تلعب الشطرنج أو الألعاب الجماعية؟</h1>
+  <p class="muted choose-subtitle">
+    اختر أي لعبة تريدها الآن — العب مباشرة مع أصدقائك أو ضد البوت!
+  </p>
+</section>
+
+<section class="choose-grid">
+  <!-- Puzzles -->
+  <a href="{{ url_for('play') }}" class="card glass-choice-card choice-puzzles">
+    <div class="choice-glow-ring"></div>
+    <div class="choice-top-row">
+      <div class="choice-icon-box">⚽</div>
+      <span class="badge badge-points">{{ stats.score }} نقطة</span>
+    </div>
+    <h2>لعب الألغاز والتحديات</h2>
+    <p class="muted">ألغاز كرة القدم، أعلام المنتخبات، وخرائط الدول مع 4 خيارات.</p>
+    <div class="choice-footer">
+      <span class="muted small-note">التقدم: {{ stats.answered_count }} / {{ stats.total_questions }}</span>
+      <span class="btn btn-primary btn-sm">ابدأ الألغاز ⬅</span>
+    </div>
+  </a>
+
+  <!-- Chess Bots & Legends -->
+  <a href="{{ url_for('chess_lobby') }}#bots-section" class="card glass-choice-card choice-chess">
+    <div class="choice-glow-ring chess-ring"></div>
+    <div class="choice-top-row">
+      <div class="choice-icon-box">🤖</div>
+      <span class="badge badge-points">من 100 ELO حتى 2250</span>
+    </div>
+    <h2>شطرنج ضد الكمبيوتر والمشاهير</h2>
+    <p class="muted">تدرج من نوب (100 إيلو) حتى الأسطوري، أو تحدَّ مشاهير الشطرنج!</p>
+    <div class="choice-footer">
+      <span class="muted small-note">7 مستويات + 6 أساطير</span>
+      <span class="btn btn-primary btn-sm">تحدَّ الآن ⬅</span>
+    </div>
+  </a>
+
+  <!-- Silent 1v1 Chess -->
+  <a href="{{ url_for('chess_lobby') }}#friends-section" class="card glass-choice-card choice-chess">
+    <div class="choice-glow-ring chess-ring"></div>
+    <div class="choice-top-row">
+      <div class="choice-icon-box">♟️</div>
+      {% if open_rooms_count > 0 %}
+        <span class="badge badge-ok">{{ open_rooms_count }} غرفة مفتوحة</span>
+      {% else %}
+        <span class="badge badge-category">1 ضد 1 صامت</span>
+      {% endif %}
+    </div>
+    <h2>شطرنج 1 ضد 1 (مع صديق)</h2>
+    <p class="muted">شطرنج صامت مع صديق بدون أي تنبيهات كش ملك.</p>
+    <div class="choice-footer">
+      <span class="muted small-note">مؤقت حقيقي + إعادة مباراة</span>
+      <span class="btn btn-primary btn-sm">العب ضد صديق ⬅</span>
+    </div>
+  </a>
+</section>
+
+<section class="arcade-section-head">
+  <h2>🎮 صالة الألعاب الجماعية والكلاسيكية</h2>
+  <p class="muted small-note">ألعاب جماعية وفردية ممتعة للجميع</p>
+</section>
+
+<section class="arcade-grid">
+  <a href="{{ url_for('games.game_lobby', game_type='pool') }}" class="card glass-choice-card arcade-card">
+    <div class="choice-top-row">
+      <div class="choice-icon-box">🎱</div>
+      <span class="badge badge-category">1 ضد 1</span>
+    </div>
+    <h3>بلياردو 8 كرات</h3>
+    <p class="muted small-note">تصويب بالعصا وفيزياء تصادم حقيقية مع أصدقائك أو ضد البوت.</p>
+  </a>
+
+  <a href="{{ url_for('games.game_lobby', game_type='jackaroo') }}" class="card glass-choice-card arcade-card">
+    <div class="choice-top-row">
+      <div class="choice-icon-box">🎲</div>
+      <span class="badge badge-points">1v1 • 3 • 2v2</span>
+    </div>
+    <h3>جاكارو (Jackaroo)</h3>
+    <p class="muted small-note">العب 1 ضد 1 أو 3 لاعبين أو فرق 2 ضد 2 مع أوراق اللعب الكاملة.</p>
+  </a>
+
+  <a href="{{ url_for('games.game_lobby', game_type='baloot') }}" class="card glass-choice-card arcade-card">
+    <div class="choice-top-row">
+      <div class="choice-icon-box">🃏</div>
+      <span class="badge badge-points">2 أو 4 لاعبين</span>
+    </div>
+    <h3>بلوت (Baloot)</h3>
+    <p class="muted small-note">صن وحكم وأبناط كاملة لـ 2 لاعبين أو 4 لاعبين (فريقان).</p>
+  </a>
+
+  <a href="{{ url_for('games.game_lobby', game_type='hockey') }}" class="card glass-choice-card arcade-card">
+    <div class="choice-top-row">
+      <div class="choice-icon-box">🏒</div>
+      <span class="badge badge-ok">مباشر 60fps</span>
+    </div>
+    <h3>هوكي الطاولة</h3>
+    <p class="muted small-note">العب 1 ضد 1 مع صديق، على نفس الشاشة، أو ضد الكمبيوتر.</p>
+  </a>
+
+  <a href="{{ url_for('games.snake_page') }}" class="card glass-choice-card arcade-card">
+    <div class="choice-top-row">
+      <div class="choice-icon-box">🐍</div>
+      <span class="badge badge-ok">نوكيا كلاسيك</span>
+    </div>
+    <h3>ثعبان النوكيا</h3>
+    <p class="muted small-note">شاشة نوكيا الخضراء الكلاسيكية مع لوحة أعلى النقاط.</p>
+  </a>
+
+  <a href="{{ url_for('games.game_lobby', game_type='liars') }}" class="card glass-choice-card arcade-card">
+    <div class="choice-top-row">
+      <div class="choice-icon-box">🤥</div>
+      <span class="badge badge-category">2 إلى 6 لاعبين</span>
+    </div>
+    <h3>لعبة الكذابين</h3>
+    <p class="muted small-note">ضع أوراقك وادّعِ الرقم — واضغط «كذاب!» لكشف الخداع.</p>
+  </a>
+
+  <a href="{{ url_for('games.game_lobby', game_type='xo') }}" class="card glass-choice-card arcade-card">
+    <div class="choice-top-row">
+      <div class="choice-icon-box">⭕</div>
+      <span class="badge badge-category">1 ضد 1 / بوت</span>
+    </div>
+    <h3>لعبة XO</h3>
+    <p class="muted small-note">تحدي XO السريع 1 ضد 1 مع احتساب نقاط الفوز.</p>
+  </a>
+
+  <a href="{{ url_for('games.game_lobby', game_type='celebs') }}" class="card glass-choice-card arcade-card">
+    <div class="choice-top-row">
+      <div class="choice-icon-box">🌟</div>
+      <span class="badge badge-points">بحث + صور + دوري</span>
+    </div>
+    <h3>لعيبة ومشاهير</h3>
+    <p class="muted small-note">اكتب اسم أي لاعب بصورته وناديه ودوريه واكتشف لاعب خصمك!</p>
+  </a>
+
+  <a href="{{ url_for('games.game_lobby', game_type='numbers') }}" class="card glass-choice-card arcade-card">
+    <div class="choice-top-row">
+      <div class="choice-icon-box">🔢</div>
+      <span class="badge badge-category">1 إلى 100</span>
+    </div>
+    <h3>تخمين الأرقام</h3>
+    <p class="muted small-note">اختر رقمك السري من 1 إلى 100 وخمّن رقم خصمك بتلميحات أكبر أو أصغر!</p>
+  </a>
+
+  <a href="{{ url_for('games.game_lobby', game_type='math') }}" class="card glass-choice-card arcade-card">
+    <div class="choice-top-row">
+      <div class="choice-icon-box">✖️</div>
+      <span class="badge badge-points">نقاط الضرب: {{ g.user['math_points'] or 0 }}</span>
+    </div>
+    <h3>الضرب والقسمة</h3>
+    <p class="muted small-note">تحدي حسابي من 30 سؤالاً في جداول الضرب والقسمة مع رصيد نقاط خاص!</p>
+  </a>
+
+  <a href="{{ url_for('games.game_lobby', game_type='battleship') }}" class="card glass-choice-card arcade-card">
+    <div class="choice-top-row">
+      <div class="choice-icon-box">🚢</div>
+      <span class="badge badge-ok">جديد! 8×8</span>
+    </div>
+    <h3>معركة السفن</h3>
+    <p class="muted small-note">أغرق أسطول خصمك 1 ضد 1 أو ضد البوت مع قدرات الرادار والقصف الثلاثي!</p>
+  </a>
+
+  <a href="{{ url_for('games.game_lobby', game_type='spy') }}" class="card glass-choice-card arcade-card">
+    <div class="choice-top-row">
+      <div class="choice-icon-box">🕵️</div>
+      <span class="badge badge-points">4 لاعبين • بريد سري</span>
+    </div>
+    <h3>لعبة الجاسوس</h3>
+    <p class="muted small-note">افتح ظرف دورك، اكتب مواصفات الشيء، صوّت مع الفريق واكشف الإمبوستر!</p>
+  </a>
+</section>
+
+<section class="card choose-feedback-banner">
+  <div class="choose-feedback-info">
+    <div class="choose-feedback-top">
+      <span class="badge badge-points">⭐ {{ review_summary.avg }} / 5 ({{ review_summary.count }} تقييم)</span>
+    </div>
+    <h2>⭐ تقييم التطبيق — 💬 ملاحظاتكم</h2>
+    <p class="muted small-note">أعطنا تقييمك بالنجوم واكتب رأيك وملاحظاتك لتحسين الألعاب والتطبيق!</p>
+  </div>
+  <a href="{{ url_for('reviews_page') }}" class="btn btn-primary">⭐ أضف تقييمك وملاحظتك ⬅</a>
+</section>
+{% endblock %}

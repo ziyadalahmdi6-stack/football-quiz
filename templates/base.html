@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#0b1726">
+  <meta name="apple-mobile-web-app-title" content="لمّة الأبطال">
+  <meta name="application-name" content="لمّة الأبطال">
+  <title>{% block title %}لمّة الأبطال{% endblock %}</title>
+  <link rel="icon" type="image/png" href="{{ url_for('static', filename='app_logo.png', v=asset_ver) }}">
+  <link rel="apple-touch-icon" href="{{ url_for('static', filename='app_logo.png', v=asset_ver) }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css', v=asset_ver) }}">
+</head>
+<body>
+  <!-- Animated Moving Ambient Background -->
+  <div class="animated-bg" aria-hidden="true">
+    <div class="bg-orb orb-1"></div>
+    <div class="bg-orb orb-2"></div>
+    <div class="bg-orb orb-3"></div>
+    <div class="bg-grid-overlay"></div>
+    <canvas id="ambient-canvas"></canvas>
+  </div>
+
+  {% if g.user %}
+  <div id="global-invite-bar" class="global-invite-bar hidden" role="alert" aria-live="polite"></div>
+  <div id="invite-players-modal" class="chess-modal hidden" role="dialog" aria-modal="true">
+    <div class="card invite-modal-card">
+      <div class="section-head" style="margin-bottom:0.6rem;">
+        <h3>📨 دعوة لاعب متصل</h3>
+        <div class="inline-form">
+          <button type="button" id="invite-modal-refresh" class="btn btn-outline btn-sm">🔄 تحديث</button>
+          <button type="button" id="invite-modal-close" class="btn btn-outline btn-sm">✖</button>
+        </div>
+      </div>
+      <div id="invite-modal-feedback" class="small-note emerald bold" style="min-height:1.2em; margin-bottom:0.45rem;"></div>
+      <div id="invite-online-list" class="invite-online-list">
+        <div class="muted small-note">جاري البحث عن اللاعبين المتصلين...</div>
+      </div>
+    </div>
+  </div>
+  {% endif %}
+
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <a href="{{ url_for('index') }}" class="brand">
+        <img src="{{ url_for('static', filename='app_logo.png', v=asset_ver) }}" alt="لمّة الأبطال" class="brand-logo-img">
+        <span class="brand-text">لمّة الأبطال</span>
+      </a>
+
+      <nav class="nav-links">
+        {% if g.user %}
+          <a href="{{ url_for('choose_game') }}" class="nav-link {% if request.endpoint == 'choose_game' %}active{% endif %}">🎮 الألعاب</a>
+          <a href="{{ url_for('play') }}" class="nav-link {% if request.endpoint == 'play' %}active{% endif %}">🧩 الألغاز</a>
+          <a href="{{ url_for('chess_lobby') }}" class="nav-link {% if request.endpoint in ('chess_lobby', 'chess_room', 'chess_bot_match') %}active{% endif %}">♟️ الشطرنج</a>
+        {% else %}
+          <a href="{{ url_for('login') }}" class="nav-link {% if request.endpoint == 'login' %}active{% endif %}">دخول اللاعبين</a>
+        {% endif %}
+        <a href="{{ url_for('leaderboard') }}" class="nav-link {% if request.endpoint == 'leaderboard' %}active{% endif %}">المتصدرون</a>
+        <a href="{{ url_for('reviews_page') }}" class="nav-link {% if request.endpoint == 'reviews_page' %}active{% endif %}">⭐ تقييم التطبيق</a>
+        <a href="{{ url_for('support_page') }}" class="nav-link {% if request.endpoint == 'support_page' %}active{% endif %}">⚙️ الإعدادات</a>
+        {% if is_admin_user or not g.user %}
+          <a href="{{ url_for('admin_dashboard') }}" class="nav-link {% if request.endpoint in ('admin_dashboard', 'admin_login') %}active{% endif %}">🛡️ Admin</a>
+        {% endif %}
+        {% if g.user %}
+          <a href="{{ url_for('support_page') }}" class="user-pill" style="text-decoration:none;" title="الإعدادات وتبديل الحساب">
+            👤 {{ g.user['username'] }}{% if my_role_badge %} <span class="role-chip {{ 'role-gold' if my_role_is_gold else 'role-mod' }}">{{ my_role_badge }}</span>{% endif %}
+          </a>
+        {% endif %}
+      </nav>
+    </div>
+  </header>
+
+  <main class="container main-content">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        <div class="flash-stack">
+          {% for category, msg in messages %}
+            <div class="flash flash-{{ category }}">{{ msg }}</div>
+          {% endfor %}
+        </div>
+      {% endif %}
+    {% endwith %}
+
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="app-credit-footer">
+    <span>⚽ <strong>FootballQuiz</strong> — تصميم <strong>Ziad Walid Al-Ahmadi</strong></span>
+  </footer>
+
+  <!-- Dedicated Mobile Bottom App Navigation Bar (shown only on mobile <= 768px) -->
+  <nav class="mobile-bottom-nav" id="mobile-bottom-nav" aria-label="التنقل السريع للجوال">
+    {% if g.user %}
+      <a href="{{ url_for('choose_game') }}" class="mnav-item {% if request.endpoint == 'choose_game' %}active{% endif %}">
+        <span class="mnav-ico">🎮</span><span>الألعاب</span>
+      </a>
+      <a href="{{ url_for('play') }}" class="mnav-item {% if request.endpoint == 'play' %}active{% endif %}">
+        <span class="mnav-ico">🧩</span><span>الألغاز</span>
+      </a>
+      <a href="{{ url_for('chess_lobby') }}" class="mnav-item {% if request.endpoint in ('chess_lobby', 'chess_room', 'chess_bot_match') %}active{% endif %}">
+        <span class="mnav-ico">♟️</span><span>الشطرنج</span>
+      </a>
+    {% else %}
+      <a href="{{ url_for('login') }}" class="mnav-item {% if request.endpoint == 'login' %}active{% endif %}">
+        <span class="mnav-ico">🔑</span><span>الدخول</span>
+      </a>
+    {% endif %}
+    <a href="{{ url_for('leaderboard') }}" class="mnav-item {% if request.endpoint == 'leaderboard' %}active{% endif %}">
+      <span class="mnav-ico">🏆</span><span>الصدارة</span>
+    </a>
+    <a href="{{ url_for('reviews_page') }}" class="mnav-item {% if request.endpoint == 'reviews_page' %}active{% endif %}">
+      <span class="mnav-ico">⭐</span><span>التقييم</span>
+    </a>
+    <a href="{{ url_for('support_page') }}" class="mnav-item {% if request.endpoint == 'support_page' %}active{% endif %}">
+      <span class="mnav-ico">⚙️</span><span>الإعدادات</span>
+    </a>
+    {% if is_admin_user %}
+      <a href="{{ url_for('admin_dashboard') }}" class="mnav-item {% if request.endpoint in ('admin_dashboard', 'admin_login') %}active{% endif %}">
+        <span class="mnav-ico">🛡️</span><span>Admin</span>
+      </a>
+    {% endif %}
+  </nav>
+
+  <script src="{{ url_for('static', filename='app.js', v=asset_ver) }}"></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>
