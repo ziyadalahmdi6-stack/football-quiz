@@ -4817,3 +4817,80 @@ select:focus {
   .mg-react-box { min-height: 145px; font-size: 1.25rem; }
   .mg-w-tile { width: 42px; height: 42px; font-size: 1.2rem; }
 }
+
+/* Admin Support Top Notification Bar */
+.admin-support-toast-bar {
+  position: fixed;
+  top: 66px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(760px, 94vw);
+  z-index: 120;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem;
+  padding: 0.7rem 1rem;
+  border-radius: 16px;
+  background: linear-gradient(135deg, rgba(153, 27, 27, 0.95), rgba(15, 23, 42, 0.96));
+  border: 1.5px solid #fbbf24;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
+  color: #fef3c7;
+}
+.ast-body { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; font-size: 0.9rem; }
+.ast-actions { display: flex; align-items: center; gap: 0.4rem; }
+
+/* In-Game Floating Room & Team Chat */
+.room-chat-dock { position: fixed; bottom: 18px; left: 18px; z-index: 95; }
+.room-chat-fab {
+  border: 1.5px solid rgba(56, 189, 248, 0.6);
+  background: linear-gradient(135deg, #0369a1, #0f172a);
+  color: #f8fafc;
+  font-family: inherit;
+  font-weight: 800;
+  font-size: 0.9rem;
+  padding: 0.55rem 0.95rem;
+  border-radius: 999px;
+  cursor: pointer;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+}
+.room-chat-badge {
+  display: inline-block;
+  background: #ef4444;
+  color: #fff;
+  font-size: 0.75rem;
+  padding: 0.05rem 0.42rem;
+  border-radius: 999px;
+  margin-right: 0.25rem;
+}
+.room-chat-drawer {
+  position: absolute;
+  bottom: 50px;
+  left: 0;
+  width: min(330px, 90vw);
+  padding: 0.8rem;
+  border: 1.5px solid rgba(56, 189, 248, 0.45);
+  background: rgba(7, 17, 28, 0.96);
+}
+.room-chat-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.45rem; }
+.room-chat-scope-bar { display: flex; gap: 0.4rem; margin-bottom: 0.5rem; }
+.room-chat-feed {
+  height: 200px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  padding: 0.5rem;
+  border-radius: 10px;
+  background: rgba(2, 6, 23, 0.65);
+  margin-bottom: 0.5rem;
+  font-size: 0.88rem;
+}
+.rc-msg { padding: 0.3rem 0.5rem; border-radius: 8px; background: rgba(255, 255, 255, 0.06); word-break: break-word; }
+.rc-msg.is-team { background: rgba(16, 185, 129, 0.16); border: 1px solid rgba(52, 211, 153, 0.45); }
+.rc-author { font-weight: 800; color: #fde68a; margin-left: 0.3rem; }
+.room-chat-form input { flex: 1; }
+@media (max-width: 768px) {
+  .room-chat-dock { bottom: 72px; left: 10px; }
+}
