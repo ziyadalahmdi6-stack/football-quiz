@@ -18,6 +18,8 @@
   let reactState = "idle"; // idle | waiting | go
   let reactTimer = null;
   let reactGoAt = 0;
+  let isBusy = false;
+  let lastRenderKey = "";
 
   if (copyBtn) {
     copyBtn.addEventListener("click", async () => {
@@ -43,18 +45,26 @@
   }
 
   async function sendAction(payload) {
-    const res = await fetch(`/api/arcade/${encodeURIComponent(room.room_code)}/action`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(payload),
-    });
-    const data = await res.json();
-    if (!res.ok) {
-      if (eventEl && data.error) eventEl.textContent = `⚠️ ${data.error}`;
-      return;
+    if (isBusy) return;
+    isBusy = true;
+    try {
+      const res = await fetch(`/api/arcade/${encodeURIComponent(room.room_code)}/action`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        if (eventEl && data.error) eventEl.textContent = `⚠️ ${data.error}`;
+        return;
+      }
+      room = data;
+      renderAll(true);
+    } catch (_) {
+      if (eventEl) eventEl.textContent = "⚠️ تعذر الاتصال بالسيرفر، حاول مرة أخرى.";
+    } finally {
+      isBusy = false;
     }
-    room = data;
-    renderAll();
   }
 
   function renderPrivBar(gt, st, active, finished) {
@@ -97,7 +107,11 @@
     }
   }
 
-  function renderAll() {
+  function renderAll(force) {
+    const renderKey = JSON.stringify([room.status, room.players.length, room.state, reactState]);
+    if (!force && renderKey === lastRenderKey) return;
+    lastRenderKey = renderKey;
+
     if (waitBanner) waitBanner.classList.toggle("hidden", room.status !== "waiting");
     if (waitCountEl) waitCountEl.textContent = room.players.length;
 
@@ -115,7 +129,22 @@
         return `<div class="xo-p-pill ${isTurn ? "active" : ""}">${p.seat === room.my_seat ? "👤" : (p.is_bot ? "🤖" : "👥")} ${esc(p.username)}${badge}${sc}</div>`;
       }).join("");
     }
-    if (eventEl) eventEl.textContent = st.last_event || "بانتظار اكتمال اللاعبين...";
+    if (eventEl) {
+      if (active && finished) {
+        if (st.is_draw) {
+          eventEl.className = "flash flash-info";
+          eventEl.textContent = "🤝 انتهت المباراة بالتعادل!";
+        } else {
+          const wp = room.players.find((p) => p.seat === st.winner_seat);
+          const wname = wp ? wp.username : "اللاعب";
+          eventEl.className = "flash flash-success";
+          eventEl.textContent = `🏆 ${wname} فاز بالمباراة! 🎉`;
+        }
+      } else {
+        eventEl.className = "flash flash-info";
+        eventEl.textContent = st.last_event || "بانتظار اكتمال اللاعبين...";
+      }
+    }
     if (rematchBtn) rematchBtn.classList.toggle("hidden", !(active && finished));
     renderPrivBar(gt, st, active, finished);
 
@@ -234,12 +263,18 @@
 
   if (rematchBtn) rematchBtn.addEventListener("click", () => sendAction({ type: "rematch" }));
 
-  renderAll();
-  setInterval(async () => {
-    if (room.game_type === "reaction" && reactState !== "idle") return;
-    try {
-      const res = await fetch(`/api/arcade/${encodeURIComponent(room.room_code)}/state`);
-      if (res.ok) { room = await res.json(); renderAll(); }
-    } catch (_) {}
-  }, 900);
+  renderAll(true);
+  async function pollLoop() {
+    if (!isBusy && !(room.game_type === "reaction" && reactState !== "idle")) {
+      try {
+        const res = await fetch(`/api/arcade/${encodeURIComponent(room.room_code)}/state`);
+        if (res.ok && !isBusy) {
+          room = await res.json();
+          renderAll(false);
+        }
+      } catch (_) {}
+    }
+    setTimeout(pollLoop, 1400);
+  }
+  setTimeout(pollLoop, 1400);
 })();

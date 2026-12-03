@@ -301,11 +301,26 @@
     });
   }
 
+  let isBusy = false;
+  let lastRenderKey = "";
+
   renderAll();
-  setInterval(async () => {
-    try {
-      const res = await fetch(`/api/arcade/${encodeURIComponent(room.room_code)}/state`);
-      if (res.ok) { room = await res.json(); renderAll(); }
-    } catch (_) {}
-  }, 550);
+  async function bsPollLoop() {
+    if (!isBusy) {
+      try {
+        const res = await fetch(`/api/arcade/${encodeURIComponent(room.room_code)}/state`);
+        if (res.ok && !isBusy) {
+          const next = await res.json();
+          const k = JSON.stringify([next.status, next.players.length, next.state]);
+          if (k !== lastRenderKey) {
+            lastRenderKey = k;
+            room = next;
+            renderAll();
+          }
+        }
+      } catch (_) {}
+    }
+    setTimeout(bsPollLoop, 1400);
+  }
+  setTimeout(bsPollLoop, 1400);
 })();

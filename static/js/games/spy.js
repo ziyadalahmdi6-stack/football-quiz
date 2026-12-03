@@ -323,11 +323,22 @@
   if (privDoubleBtn) privDoubleBtn.addEventListener("click", () => sendAction({ type: "priv_double_vote" }));
   if (privForceBtn) privForceBtn.addEventListener("click", () => sendAction({ type: "priv_force_vote" }));
 
+  let lastPollKey = "";
   renderAll();
-  setInterval(async () => {
+  async function spyPollLoop() {
     try {
       const res = await fetch(`/api/arcade/${encodeURIComponent(room.room_code)}/state`);
-      if (res.ok) { room = await res.json(); renderAll(); }
+      if (res.ok) {
+        const next = await res.json();
+        const k = JSON.stringify([next.status, next.players.length, next.state]);
+        if (k !== lastPollKey) {
+          lastPollKey = k;
+          room = next;
+          renderAll();
+        }
+      }
     } catch (_) {}
-  }, 800);
+    setTimeout(spyPollLoop, 1400);
+  }
+  setTimeout(spyPollLoop, 1400);
 })();

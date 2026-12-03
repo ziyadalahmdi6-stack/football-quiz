@@ -4804,3 +4804,16 @@ select:focus {
 .mg-w-tile.is-yellow { background: #ca8a04; }
 .mg-w-tile.is-gray { background: #334155; }
 .mg-dice-vals { font-size: 2.3rem; font-weight: 900; margin-bottom: 0.6rem; }
+
+@media (max-width: 768px) {
+  .mini-game-card { padding: 0.85rem 0.55rem; }
+  .mg-rps-grid { gap: 0.5rem; }
+  .mg-big-btn { padding: 0.9rem 0.4rem; font-size: 1.9rem; border-radius: 14px; }
+  .mg-c4-cols, .mg-c4-grid { gap: 4px; max-width: 100%; }
+  .mg-c4-cell { font-size: 1.25rem; }
+  .mg-mem-grid, .mg-mines-grid { gap: 6px; max-width: 100%; }
+  .mg-mem-card { font-size: 1.55rem; }
+  .mg-mine-cell { font-size: 1.35rem; }
+  .mg-react-box { min-height: 145px; font-size: 1.25rem; }
+  .mg-w-tile { width: 42px; height: 42px; font-size: 1.2rem; }
+}
