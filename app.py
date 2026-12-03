@@ -211,6 +211,11 @@ def load_or_create_secret_key() -> str:
     env_key = os.environ.get("QUIZ_SECRET_KEY")
     if env_key:
         return env_key
+    # On ephemeral cloud hosts like Render Free Tier, keep a deterministic key across restarts
+    # so player login cookies stay valid permanently instead of logging everyone out!
+    if os.environ.get("RENDER") or os.environ.get("RENDER_SERVICE_ID"):
+        seed = f"footballquiz-ziad-render-{os.environ.get('RENDER_SERVICE_ID', 'default')}-v1"
+        return hashlib.sha256(seed.encode("utf-8")).hexdigest()
     try:
         if os.path.exists(SECRET_KEY_PATH):
             with open(SECRET_KEY_PATH, "r", encoding="utf-8") as f:
@@ -222,7 +227,7 @@ def load_or_create_secret_key() -> str:
             f.write(key)
         return key
     except OSError:
-        return secrets.token_hex(32)
+        return hashlib.sha256(b"footballquiz-ziad-fallback-key-v1").hexdigest()
 
 
 app = Flask(
@@ -1195,6 +1200,11 @@ def choose_game():
     )
 
 
+@app.route("/ping")
+def ping_health():
+    return jsonify({"ok": True})
+
+
 @app.route("/login", methods=["GET", "POST"])
 def login():
     if g.user is not None and request.method == "GET" and request.args.get("add") != "1":
@@ -1203,7 +1213,7 @@ def login():
     allow_self_register = get_setting("allow_self_register", "1") == "1"
 
     if request.method == "POST":
-        username = (request.form.get("username") or "").strip()
+        username = " ".join((request.form.get("username") or "").split())
         email = (request.form.get("email") or "").strip().lower()
         password = request.form.get("password") or ""
         auth_mode = (request.form.get("auth_mode") or "login").strip()
@@ -1235,7 +1245,7 @@ def login():
 
         if user is not None:
             if auth_mode == "register":
-                flash("هذا الاسم مسجل مسبقاً. سجّل الدخول مباشرة أو اختر اسماً آخر.", "error")
+                flash("❌ هذا الاسم مستخدم بالفعل! ممنوع تكرار الأسماء — اختر اسماً آخر أو سجّل دخولك بحسابك.", "error")
                 return render_template(
                     "login.html", allow_self_register=allow_self_register, username=username, email=email, auth_mode="register"
                 )

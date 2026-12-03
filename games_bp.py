@@ -22,6 +22,13 @@ from flask import (
 )
 
 from celebs_data import CELEBS_ROSTER
+from mini_games import (
+    MINI_GAME_TYPES,
+    mini_apply_action,
+    mini_bot_step,
+    mini_init_state,
+    mini_sanitize,
+)
 from game_engines import (
     baloot_apply_action,
     baloot_bot_step,
@@ -145,6 +152,55 @@ GAME_CATALOG = {
         "default_mode": "4p",
         "supports_bots": True,
     },
+    "rps": {
+        "title": "🪨📄✂️ حجر ورقة مقص",
+        "desc": "تحدي حجر ورقة مقص السريع — الأول إلى 5 نقاط يفوز!",
+        "modes": [("1v1", "1 ضد 1 / ضد البوت")],
+        "default_mode": "1v1",
+        "supports_bots": True,
+    },
+    "connect4": {
+        "title": "🔴🟡 أربع في صف",
+        "desc": "أسقط قطعك واصنع 4 متتالية أفقياً أو عمودياً أو قطرياً قبل خصمك!",
+        "modes": [("1v1", "1 ضد 1 / ضد البوت")],
+        "default_mode": "1v1",
+        "supports_bots": True,
+    },
+    "memory": {
+        "title": "🧠 لعبة الذاكرة",
+        "desc": "افتح بطاقتين متطابقتين من 16 بطاقة واجمع أكبر عدد من الأزواج!",
+        "modes": [("1v1", "1 ضد 1 / ضد البوت")],
+        "default_mode": "1v1",
+        "supports_bots": True,
+    },
+    "mines": {
+        "title": "💣 كاسحة الألغام",
+        "desc": "اجمع الجواهر 💎 من شبكة 5×5 وتجنّب الألغام الـ 5 المخفية!",
+        "modes": [("1v1", "1 ضد 1 / ضد البوت")],
+        "default_mode": "1v1",
+        "supports_bots": True,
+    },
+    "reaction": {
+        "title": "⚡ تحدي السرعة",
+        "desc": "5 جولات لاختبار سرعة رد فعلك — اضغط فور تحول المربع للأخضر!",
+        "modes": [("1v1", "1 ضد 1 / ضد البوت")],
+        "default_mode": "1v1",
+        "supports_bots": True,
+    },
+    "wordle": {
+        "title": "🔤 تخمين الكلمة",
+        "desc": "خمّن الكلمة العربية السرية من 5 حروف بتلميحات الألوان قبل خصمك!",
+        "modes": [("1v1", "1 ضد 1 / ضد البوت")],
+        "default_mode": "1v1",
+        "supports_bots": True,
+    },
+    "dice": {
+        "title": "🎲 سباق النرد",
+        "desc": "ارمِ النرد واجمع 50 نقطة أولاً — لكن احذر من ظهور الرقم 1!",
+        "modes": [("1v1", "1 ضد 1 / ضد البوت")],
+        "default_mode": "1v1",
+        "supports_bots": True,
+    },
 }
 
 # In-memory real-time state for LAN Air Hockey rooms
@@ -261,6 +317,8 @@ def init_state_for_game(game_type: str, mode: str, players: list[dict]) -> dict:
         return battleship_init_state(players)
     if game_type == "spy":
         return spy_init_state(players)
+    if game_type in MINI_GAME_TYPES:
+        return mini_init_state(game_type, players)
     return {}
 
 
@@ -327,6 +385,8 @@ def step_bots_if_needed(game_type: str, state: dict, players: list[dict]) -> dic
         state = math_bot_step(state, turn_seat, players, difficulty)
     elif game_type == "battleship":
         state = battleship_bot_step(state, turn_seat, players, difficulty)
+    elif game_type in MINI_GAME_TYPES:
+        state = mini_bot_step(game_type, state, turn_seat, players, difficulty)
     else:
         return state
 
@@ -391,6 +451,8 @@ def sanitize_room_for_viewer(room: sqlite3.Row, viewer_id: int) -> dict:
         clean_state = battleship_sanitize(state, my_seat, players, is_privileged=is_ziad)
     elif gt == "spy" and "word" in state:
         clean_state = spy_sanitize(state, my_seat, players, is_privileged=is_ziad)
+    elif gt in MINI_GAME_TYPES and state:
+        clean_state = mini_sanitize(gt, state, my_seat, players, is_privileged=is_ziad)
     else:
         clean_state = state
 
@@ -614,6 +676,7 @@ def game_room(room_code: str):
         "math": "games/math.html",
         "battleship": "games/battleship.html",
         "spy": "games/spy.html",
+        **{m: "games/mini_arcade.html" for m in MINI_GAME_TYPES},
     }
     tpl = template_map.get(gt, "games/xo.html")
     extra_ctx = {"celebs_roster": CELEBS_ROSTER} if gt == "celebs" else {}
@@ -747,6 +810,8 @@ def api_arcade_action(room_code: str):
         state, err = battleship_apply_action(state, my_seat, action, players, is_privileged=is_priv)
     elif gt == "spy":
         state, err = spy_apply_action(state, my_seat, action, players, is_privileged=is_priv)
+    elif gt in MINI_GAME_TYPES:
+        state, err = mini_apply_action(gt, state, my_seat, action, players, is_privileged=is_priv)
     elif gt == "pool":
         if action.get("type") == "rematch":
             diff = state.get("bot_difficulty", "medium")
