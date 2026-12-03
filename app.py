@@ -240,6 +240,7 @@ app.config["SEND_FILE_MAX_AGE_DEFAULT"] = 0
 app.config["PERMANENT_SESSION_LIFETIME"] = timedelta(days=365)
 app.config["SESSION_REFRESH_EACH_REQUEST"] = True
 ASSET_VERSION = str(int(time.time()))
+APP_VERSION = "v2.5 (2026-12-03)"
 REMEMBER_COOKIE_NAME = "lamma_accounts"
 MAX_SAVED_DEVICE_ACCOUNTS = 12
 
@@ -389,6 +390,7 @@ def inject_asset_version():
     my_role_is_gold = is_privileged_username(g.user["username"]) if g.user is not None else False
     return {
         "asset_ver": ASSET_VERSION,
+        "app_version": APP_VERSION,
         "is_admin_user": is_admin_authorized(),
         "is_ziad_owner": is_ziad_owner(),
         "my_role_badge": my_role_badge,
