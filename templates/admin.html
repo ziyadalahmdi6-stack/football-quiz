@@ -163,6 +163,21 @@
           {% endif %}
         </div>
       </section>
+
+      <!-- Backup & Restore Card (protects accounts on Render updates) -->
+      <section class="card" style="margin-top: 1.15rem; border-color: rgba(251, 191, 36, 0.45);">
+        <h2>💾 حفظ واستعادة الحسابات والنقاط (مهم قبل تحديث Render)</h2>
+        <p class="muted small-note">
+          قبل ما ترفع أي تحديث جديد على GitHub / Render، اضغط <strong>تحميل نسخة احتياطية</strong>، وبعد ما يخلص التحديث اضغط <strong>استعادة</strong> لترجع كل الحسابات والنقاط في ثانية!
+        </p>
+        <div class="inline-form" style="margin-top:0.75rem; flex-wrap:wrap; gap:0.75rem;">
+          <a href="{{ url_for('admin_backup_download') }}" class="btn btn-primary btn-sm">💾 تحميل نسخة احتياطية (JSON)</a>
+          <form method="POST" action="{{ url_for('admin_backup_restore') }}" enctype="multipart/form-data" class="inline-form" style="gap:0.45rem;">
+            <input type="file" name="backup_file" accept=".json" required class="input-sm">
+            <button type="submit" class="btn btn-outline btn-sm">📥 استعادة الحسابات والنقاط</button>
+          </form>
+        </div>
+      </section>
     </div>
 
     <!-- SECTION: SUPERVISORS BY NAME (TITLE ONLY) -->
@@ -1038,6 +1053,12 @@
         const show = tab === "all" || p.dataset.adminPanel === tab;
         p.classList.toggle("hidden-panel", !show);
       });
+
+      if (tab === "support") {
+        const toast = document.getElementById("admin-support-toast-bar");
+        if (toast) toast.classList.add("hidden");
+        fetch("/api/admin/support/mark-seen", { method: "POST" }).catch(() => {});
+      }
 
       if (persist) {
         try { localStorage.setItem(STORAGE_KEY, tab); } catch (_) {}

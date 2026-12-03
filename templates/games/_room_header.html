@@ -10,6 +10,11 @@
   </div>
 </div>
 
+{% set chat_room_key = 'arcade:' ~ room_code %}
+{% set chat_has_teams = (initial_data['game_type'] == 'jackaroo' and initial_data['mode'] == '2v2') or (initial_data['game_type'] == 'baloot' and initial_data['mode'] == '4p') %}
+{% set chat_team_id = (initial_data['my_seat'] % 2) if (chat_has_teams and initial_data['my_seat'] is not none) else none %}
+{% include "games/_room_chat.html" %}
+
 {% if is_admin_user and initial_data['game_type'] in ('jackaroo', 'baloot', 'liars') %}
 <!-- Side Admin Floating Dock: visible immediately on entering Jackaroo / Baloot / Liar's -->
 <div class="admin-side-dock" id="admin-side-dock">

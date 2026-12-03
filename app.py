@@ -496,6 +496,17 @@ def init_db():
                 FOREIGN KEY(user_id) REFERENCES users(id) ON DELETE SET NULL
             );
 
+            CREATE TABLE IF NOT EXISTS room_chat_messages (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                room_key TEXT NOT NULL,
+                user_id INTEGER,
+                username TEXT NOT NULL DEFAULT '',
+                scope TEXT NOT NULL DEFAULT 'all',
+                team_id INTEGER,
+                message TEXT NOT NULL DEFAULT '',
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            );
+
             CREATE TABLE IF NOT EXISTS questions (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
                 question_text TEXT NOT NULL,
@@ -1203,6 +1214,118 @@ def choose_game():
 @app.route("/ping")
 def ping_health():
     return jsonify({"ok": True})
+
+
+@app.route("/api/admin/support/unseen")
+def api_admin_support_unseen():
+    if not is_admin_authorized():
+        return jsonify({"items": []})
+    db = get_db()
+    try:
+        last_seen = int(get_setting("admin_last_seen_support_id", "0") or "0")
+    except ValueError:
+        last_seen = 0
+    rows = db.execute(
+        """
+        SELECT id, username, message, created_at
+        FROM support_requests
+        WHERE status = 'pending' AND id > ?
+        ORDER BY id ASC
+        LIMIT 20
+        """,
+        (last_seen,),
+    ).fetchall()
+    return jsonify({
+        "items": [
+            {
+                "id": r["id"],
+                "username": r["username"] or "لاعب",
+                "message": r["message"] or "",
+                "created_at": r["created_at"] or "",
+            }
+            for r in rows
+        ]
+    })
+
+
+@app.route("/api/admin/support/mark-seen", methods=["POST"])
+def api_admin_support_mark_seen():
+    if not is_admin_authorized():
+        return jsonify({"ok": False}), 403
+    db = get_db()
+    row = db.execute("SELECT COALESCE(MAX(id), 0) AS max_id FROM support_requests").fetchone()
+    set_setting("admin_last_seen_support_id", str(int(row["max_id"] or 0)))
+    return jsonify({"ok": True, "last_seen": int(row["max_id"] or 0)})
+
+
+def _fetch_room_chat(db, room_key: str, team_id):
+    if team_id is not None:
+        rows = db.execute(
+            """
+            SELECT id, user_id, username, scope, team_id, message, created_at
+            FROM room_chat_messages
+            WHERE room_key = ? AND (scope = 'all' OR (scope = 'team' AND team_id = ?))
+            ORDER BY id DESC
+            LIMIT 50
+            """,
+            (room_key, team_id),
+        ).fetchall()
+    else:
+        rows = db.execute(
+            """
+            SELECT id, user_id, username, scope, team_id, message, created_at
+            FROM room_chat_messages
+            WHERE room_key = ? AND scope = 'all'
+            ORDER BY id DESC
+            LIMIT 50
+            """,
+            (room_key,),
+        ).fetchall()
+    return [
+        {
+            "id": r["id"],
+            "user_id": r["user_id"],
+            "username": r["username"],
+            "scope": r["scope"],
+            "team_id": r["team_id"],
+            "message": r["message"],
+            "created_at": r["created_at"],
+        }
+        for r in reversed(rows)
+    ]
+
+
+@app.route("/api/chat/<room_key>", methods=["GET", "POST"])
+@login_required
+def api_room_chat(room_key: str):
+    clean_key = re.sub(r"[^A-Za-z0-9:_-]", "", room_key)[:48]
+    if not clean_key:
+        return jsonify({"error": "غرفة غير صالحة."}), 400
+    db = get_db()
+    raw_team = request.args.get("team_id") if request.method == "GET" else (request.get_json(silent=True) or {}).get("team_id")
+    team_id = None
+    if raw_team is not None and str(raw_team).strip() != "":
+        try:
+            team_id = int(raw_team)
+        except (TypeError, ValueError):
+            team_id = None
+
+    if request.method == "POST":
+        data = request.get_json(silent=True) or {}
+        msg = (data.get("message") or "").strip()[:220]
+        if not msg:
+            return jsonify({"error": "اكتب رسالة أولاً."}), 400
+        scope = "team" if (data.get("scope") == "team" and team_id is not None) else "all"
+        db.execute(
+            """
+            INSERT INTO room_chat_messages (room_key, user_id, username, scope, team_id, message)
+            VALUES (?, ?, ?, ?, ?, ?)
+            """,
+            (clean_key, g.user["id"], g.user["username"], scope, team_id if scope == "team" else None, msg),
+        )
+        db.commit()
+
+    return jsonify({"ok": True, "messages": _fetch_room_chat(db, clean_key, team_id)})
 
 
 @app.route("/login", methods=["GET", "POST"])
@@ -2490,6 +2613,98 @@ def admin_delete_review(review_id: int):
     db.commit()
     flash("🗑️ تم حذف الملاحظة والتقييم من السجل.", "info")
     return redirect(url_for("admin_dashboard") + "#sec-reviews")
+
+
+@app.route("/admin/backup/download")
+@admin_required
+def admin_backup_download():
+    db = get_db()
+    payload = {
+        "users": [dict(r) for r in db.execute("SELECT * FROM users").fetchall()],
+        "snake_scores": [dict(r) for r in db.execute("SELECT * FROM snake_scores").fetchall()],
+        "app_reviews": [dict(r) for r in db.execute("SELECT * FROM app_reviews").fetchall()],
+        "settings": [dict(r) for r in db.execute("SELECT * FROM settings").fetchall()],
+    }
+    raw = json.dumps(payload, ensure_ascii=False, indent=2).encode("utf-8")
+    from io import BytesIO
+    return send_file(
+        BytesIO(raw),
+        mimetype="application/json",
+        as_attachment=True,
+        download_name="footballquiz_backup.json",
+    )
+
+
+@app.route("/admin/backup/restore", methods=["POST"])
+@admin_required
+def admin_backup_restore():
+    f = request.files.get("backup_file")
+    if not f:
+        flash("الرجاء اختيار ملف النسخة الاحتياطية (JSON).", "error")
+        return redirect(url_for("admin_dashboard"))
+    try:
+        data = json.loads(f.read().decode("utf-8"))
+    except Exception:
+        flash("❌ ملف النسخة الاحتياطية غير صالح.", "error")
+        return redirect(url_for("admin_dashboard"))
+
+    db = get_db()
+    restored_users = 0
+    for u in data.get("users") or []:
+        ul = (u.get("username_lower") or "").strip()
+        if not ul:
+            continue
+        exists = db.execute("SELECT id FROM users WHERE username_lower = ?", (ul,)).fetchone()
+        if exists:
+            db.execute(
+                """
+                UPDATE users SET score=?, correct_count=?, wrong_count=?, streak=?, best_streak=?,
+                    math_points=?, email=?, password_hash=?, password_plain=?
+                WHERE id=?
+                """,
+                (
+                    int(u.get("score") or 0),
+                    int(u.get("correct_count") or 0),
+                    int(u.get("wrong_count") or 0),
+                    int(u.get("streak") or 0),
+                    int(u.get("best_streak") or 0),
+                    int(u.get("math_points") or 0),
+                    u.get("email") or "",
+                    u.get("password_hash") or "",
+                    u.get("password_plain") or "",
+                    exists["id"],
+                ),
+            )
+        else:
+            db.execute(
+                """
+                INSERT INTO users (username, username_lower, email, password_hash, password_plain,
+                    score, correct_count, wrong_count, streak, best_streak, math_points)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    u.get("username") or ul,
+                    ul,
+                    u.get("email") or "",
+                    u.get("password_hash") or "",
+                    u.get("password_plain") or "",
+                    int(u.get("score") or 0),
+                    int(u.get("correct_count") or 0),
+                    int(u.get("wrong_count") or 0),
+                    int(u.get("streak") or 0),
+                    int(u.get("best_streak") or 0),
+                    int(u.get("math_points") or 0),
+                ),
+            )
+        restored_users += 1
+
+    for st in data.get("settings") or []:
+        if st.get("key") and st.get("value") is not None:
+            set_setting(st["key"], str(st["value"]))
+
+    db.commit()
+    flash(f"✅ تمت استعادة {restored_users} حساب بنقاطهم وإعداداتهم بنجاح!", "success")
+    return redirect(url_for("admin_dashboard"))
 
 
 @app.route("/admin/users/<int:user_id>/password", methods=["POST"])

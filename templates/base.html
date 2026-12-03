@@ -23,6 +23,9 @@
 
   {% if g.user %}
   <div id="global-invite-bar" class="global-invite-bar hidden" role="alert" aria-live="polite"></div>
+  {% if is_admin_user %}
+  <div id="admin-support-toast-bar" class="admin-support-toast-bar hidden" role="status" aria-live="polite"></div>
+  {% endif %}
   <div id="invite-players-modal" class="chess-modal hidden" role="dialog" aria-modal="true">
     <div class="card invite-modal-card">
       <div class="section-head" style="margin-bottom:0.6rem;">
@@ -122,6 +125,87 @@
   </nav>
 
   <script src="{{ url_for('static', filename='app.js', v=asset_ver) }}"></script>
+  {% if is_admin_user %}
+  <script>
+    (function () {
+      const bar = document.getElementById("admin-support-toast-bar");
+      if (!bar) return;
+      let queue = [];
+      let idx = 0;
+      let dismissedIds = new Set();
+
+      function inAdminSupportNow() {
+        if (!window.location.pathname.startsWith("/admin")) return false;
+        const supPanel = document.getElementById("sec-support");
+        return supPanel && !supPanel.classList.contains("hidden-panel");
+      }
+
+      function esc(s) {
+        return String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+      }
+
+      function renderToast() {
+        if (inAdminSupportNow() || !queue.length) {
+          bar.classList.add("hidden");
+          return;
+        }
+        if (idx >= queue.length) idx = 0;
+        const item = queue[idx];
+        const rem = queue.length - idx;
+        bar.classList.remove("hidden");
+        bar.innerHTML = `
+          <div class="ast-body">
+            <span>🆘 <strong>رسالة دعم جديدة من ${esc(item.username)}:</strong> ${esc(item.message).slice(0, 90)}</span>
+            ${queue.length > 1 ? `<span class="badge badge-points">${idx + 1} / ${queue.length}</span>` : ""}
+          </div>
+          <div class="ast-actions">
+            <a href="/admin#sec-support" class="btn btn-primary btn-xs">🆘 فتح الدعم</a>
+            ${rem > 1 ? `<button type="button" class="btn btn-outline btn-xs" id="ast-next-btn">التالي ⬅</button>` : ""}
+            <button type="button" class="btn btn-outline btn-xs" id="ast-close-btn">✖</button>
+          </div>
+        `;
+        const nextBtn = document.getElementById("ast-next-btn");
+        const closeBtn = document.getElementById("ast-close-btn");
+        if (nextBtn) {
+          nextBtn.addEventListener("click", () => {
+            dismissedIds.add(item.id);
+            queue = queue.filter((x) => !dismissedIds.has(x.id));
+            idx = 0;
+            renderToast();
+          });
+        }
+        if (closeBtn) {
+          closeBtn.addEventListener("click", () => {
+            dismissedIds.add(item.id);
+            queue = queue.filter((x) => !dismissedIds.has(x.id));
+            idx = 0;
+            renderToast();
+          });
+        }
+      }
+
+      async function checkSupport() {
+        if (inAdminSupportNow()) {
+          bar.classList.add("hidden");
+          try { await fetch("/api/admin/support/mark-seen", { method: "POST" }); } catch (_) {}
+          queue = [];
+          return;
+        }
+        try {
+          const res = await fetch("/api/admin/support/unseen");
+          if (res.ok) {
+            const data = await res.json();
+            queue = (data.items || []).filter((x) => !dismissedIds.has(x.id));
+            renderToast();
+          }
+        } catch (_) {}
+      }
+
+      checkSupport();
+      setInterval(checkSupport, 5000);
+    })();
+  </script>
+  {% endif %}
   {% block scripts %}{% endblock %}
 </body>
 </html>

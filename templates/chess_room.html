@@ -14,6 +14,11 @@
   </div>
 </div>
 
+{% set chat_room_key = 'chess:' ~ room_code %}
+{% set chat_has_teams = false %}
+{% set chat_team_id = none %}
+{% include "games/_room_chat.html" %}
+
 <!-- Waiting Invite Banner -->
 <section id="chess-invite-banner" class="card share-card {% if initial_state['status'] != 'waiting' %}hidden{% endif %}">
   <div class="share-info">
