@@ -4777,3 +4777,30 @@ select:focus {
     padding-bottom: 5.1rem;
   }
 }
+
+/* 7 New Mini-Arcade Games (.mg-*) */
+.mg-stage { margin-top: 0.75rem; text-align: center; }
+.mg-rps-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.85rem; max-width: 520px; margin: 0 auto; }
+.mg-big-btn { display: flex; flex-direction: column; align-items: center; gap: 0.35rem; padding: 1.25rem 0.75rem; font-size: 2.3rem; border-radius: 18px; border: 1.5px solid rgba(255,255,255,0.18); background: rgba(15,23,42,0.8); color: #f8fafc; cursor: pointer; font-family: inherit; }
+.mg-big-btn span { font-size: 1rem; font-weight: 800; }
+.mg-big-btn.is-picked { border-color: #fbbf24; background: rgba(251,191,36,0.2); }
+.mg-c4-cols, .mg-c4-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; max-width: 480px; margin: 0 auto 0.5rem; }
+.mg-c4-cell { aspect-ratio: 1/1; border-radius: 50%; background: rgba(15,23,42,0.85); border: 2px solid rgba(56,189,248,0.4); display: flex; align-items: center; justify-content: center; font-size: 1.8rem; cursor: pointer; }
+.mg-mem-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; max-width: 420px; margin: 0 auto; }
+.mg-mem-card { aspect-ratio: 1/1; border-radius: 14px; border: 1.5px solid rgba(56,189,248,0.4); background: rgba(15,23,42,0.85); color: #f8fafc; font-size: 2rem; cursor: pointer; }
+.mg-mem-card.is-done { border-color: #34d399; background: rgba(16,185,129,0.22); }
+.mg-mines-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; max-width: 420px; margin: 0 auto; }
+.mg-mine-cell { aspect-ratio: 1/1; border-radius: 12px; border: 1.5px solid rgba(56,189,248,0.35); background: rgba(15,23,42,0.88); color: #f8fafc; font-size: 1.7rem; cursor: pointer; }
+.mg-mine-cell.is-open { background: rgba(16,185,129,0.22); border-color: #34d399; }
+.mg-mine-cell.is-boom { background: rgba(220,38,38,0.35); border-color: #f87171; }
+.mg-mine-cell.is-warn { border-color: #fbbf24; background: rgba(251,191,36,0.18); }
+.mg-react-box { width: 100%; max-width: 460px; min-height: 170px; border-radius: 20px; border: 2px solid rgba(255,255,255,0.2); background: rgba(30,41,59,0.9); color: #fff; font-size: 1.5rem; font-weight: 900; cursor: pointer; font-family: inherit; }
+.mg-react-box.is-wait { background: #b91c1c; border-color: #fca5a5; }
+.mg-react-box.is-go { background: #15803d; border-color: #86efac; }
+.mg-wordle-board { display: flex; flex-direction: column; gap: 6px; align-items: center; }
+.mg-wordle-row { display: flex; gap: 6px; }
+.mg-w-tile { width: 48px; height: 48px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 1.4rem; font-weight: 900; color: #fff; }
+.mg-w-tile.is-green { background: #16a34a; }
+.mg-w-tile.is-yellow { background: #ca8a04; }
+.mg-w-tile.is-gray { background: #334155; }
+.mg-dice-vals { font-size: 2.3rem; font-weight: 900; margin-bottom: 0.6rem; }

@@ -487,6 +487,10 @@
           }
           feedbackHint.textContent = data.hint || "";
           updateStatsUI(data.stats);
+          if (window._quizAutoNextTimer) clearTimeout(window._quizAutoNextTimer);
+          window._quizAutoNextTimer = setTimeout(() => {
+            if (nextBtn) nextBtn.click();
+          }, 1150);
         } catch (_) {
           alert("تعذر الاتصال بالسيرفر. تأكد أن البرنامج ما زال يعمل.");
           locked = false;
@@ -496,6 +500,10 @@
 
       if (nextBtn) {
         nextBtn.addEventListener("click", async () => {
+          if (window._quizAutoNextTimer) {
+            clearTimeout(window._quizAutoNextTimer);
+            window._quizAutoNextTimer = null;
+          }
           stopSpeech();
           try {
             const res = await fetch(`/api/next-question?category=${encodeURIComponent(category)}`);
