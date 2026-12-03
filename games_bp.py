@@ -69,6 +69,7 @@ from game_engines import (
 )
 
 DIFFICULTY_LABELS = {"easy": "سهل", "medium": "متوسط", "hard": "صعب"}
+BOT_NAMES = ["خالد", "فهد", "سعود", "سلطان", "نواف", "فيصل", "عمر", "تركي"]
 
 games_bp = Blueprint("games", __name__)
 
@@ -339,8 +340,8 @@ def is_bot_turn_now(state: dict, players: list[dict]) -> bool:
     return bool(players[turn_seat].get("is_bot"))
 
 
-def schedule_bot_delay_if_needed(state: dict, players: list[dict], delay_s: float = 3.0) -> dict:
-    """Wait 3 seconds cleanly before a bot takes its turn."""
+def schedule_bot_delay_if_needed(state: dict, players: list[dict], delay_s: float = 0.4) -> dict:
+    """Wait briefly before a bot takes its turn so gameplay feels snappy even on remote servers."""
     if is_bot_turn_now(state, players):
         state["bot_ready_at"] = time.time() + delay_s
     else:
@@ -349,7 +350,7 @@ def schedule_bot_delay_if_needed(state: dict, players: list[dict], delay_s: floa
 
 
 def step_bots_if_needed(game_type: str, state: dict, players: list[dict]) -> dict:
-    """Execute one bot turn after waiting 3 seconds, then schedule next bot wait if needed."""
+    """Execute one bot turn after a brief delay, then schedule next bot wait if needed."""
     if game_type == "spy":
         return spy_bot_step(state, players, state.get("bot_difficulty", "medium"))
     if not is_bot_turn_now(state, players):
@@ -359,7 +360,7 @@ def step_bots_if_needed(game_type: str, state: dict, players: list[dict]) -> dic
     ready_at = state.get("bot_ready_at")
     now = time.time()
     if ready_at is None:
-        state["bot_ready_at"] = now + 3.0
+        state["bot_ready_at"] = now + 0.4
         return state
     if now < float(ready_at):
         return state
@@ -390,7 +391,7 @@ def step_bots_if_needed(game_type: str, state: dict, players: list[dict]) -> dic
     else:
         return state
 
-    return schedule_bot_delay_if_needed(state, players, 3.0)
+    return schedule_bot_delay_if_needed(state, players, 0.4)
 
 
 def _attach_role_badges(players: list[dict], db: sqlite3.Connection | None = None) -> list[dict]:
@@ -562,10 +563,11 @@ def game_create(game_type: str):
 
     if fill_bots:
         for seat in range(1, max_players):
+            bname = BOT_NAMES[(seat - 1) % len(BOT_NAMES)]
             players.append(
                 {
                     "user_id": -seat,
-                    "username": f"بوت {diff_label} {seat}",
+                    "username": f"{bname} (بوت {diff_label})",
                     "seat": seat,
                     "is_bot": True,
                 }
@@ -712,10 +714,11 @@ def api_fill_bots(room_code: str):
     players = _attach_role_badges(json.loads(room["players_json"] or "[]"))
     while len(players) < room["max_players"]:
         seat = len(players)
+        bname = BOT_NAMES[(seat - 1) % len(BOT_NAMES)]
         players.append(
             {
                 "user_id": -seat,
-                "username": f"بوت {diff_label} {seat}",
+                "username": f"{bname} (بوت {diff_label})",
                 "seat": seat,
                 "is_bot": True,
             }
