@@ -58,7 +58,11 @@ def get_bundle_dir() -> str:
 
 
 def get_data_dir() -> str:
-    """Return persistent directory next to the .exe or script."""
+    """Return persistent directory (supports Railway Volume via DATA_DIR env var)."""
+    env_dir = (os.environ.get("DATA_DIR") or "").strip()
+    if env_dir:
+        os.makedirs(env_dir, exist_ok=True)
+        return env_dir
     if getattr(sys, "frozen", False):
         return os.path.dirname(os.path.abspath(sys.executable))
     return os.path.dirname(os.path.abspath(__file__))
@@ -240,7 +244,7 @@ app.config["SEND_FILE_MAX_AGE_DEFAULT"] = 0
 app.config["PERMANENT_SESSION_LIFETIME"] = timedelta(days=365)
 app.config["SESSION_REFRESH_EACH_REQUEST"] = True
 ASSET_VERSION = str(int(time.time()))
-APP_VERSION = "v2.5 (2026-12-03)"
+APP_VERSION = "v3.1 (2026-12-05)"
 REMEMBER_COOKIE_NAME = "lamma_accounts"
 MAX_SAVED_DEVICE_ACCOUNTS = 12
 

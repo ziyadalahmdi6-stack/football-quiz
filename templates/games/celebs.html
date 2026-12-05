@@ -14,12 +14,14 @@
   <!-- Phase 1: Choose League & Secret Player -->
   <div id="cl-pick-section" class="celebs-phase-box hidden">
     <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem;">
-      <h3>🏆 اكتب الدوري لاختيار لاعبك السري</h3>
+      <h3>🏆 اختر الدوري أو الدولة أو المركز لاختيار لاعبك السري</h3>
       <span class="badge badge-points">⭐ {{ celebs_roster | length }} لاعب ونجم</span>
     </div>
-    <div class="celebs-search-wrap" style="display:grid; grid-template-columns:1fr 1fr; gap:0.55rem;">
-      <input type="text" id="cl-pick-league" list="cl-leagues-datalist" placeholder="🏆 اكتب اسم الدوري (مثال: الدوري السعودي، الدوري الإنجليزي...)" autocomplete="off">
-      <input type="text" id="cl-pick-search" placeholder="🔍 تصفية إضافية باسم اللاعب (اختياري)..." autocomplete="off">
+    <div class="celebs-search-wrap" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(160px, 1fr)); gap:0.55rem;">
+      <select id="cl-pick-league" class="input-sm"><option value="">🏆 كل الدوريات</option></select>
+      <select id="cl-pick-country" class="input-sm"><option value="">🌍 كل الدول</option></select>
+      <select id="cl-pick-position" class="input-sm"><option value="">📍 كل المراكز</option></select>
+      <input type="text" id="cl-pick-search" class="input-sm" placeholder="🔍 بحث بالاسم (اختياري)..." autocomplete="off">
     </div>
     <div class="inline-form" id="cl-pick-league-chips" style="flex-wrap:wrap; margin:0.45rem 0;"></div>
     <div class="celebs-results-grid" id="cl-pick-results"></div>
@@ -75,16 +77,15 @@
           <input type="text" id="cl-ask-text" class="input-sm" style="flex:1; min-width:170px;" placeholder="مثال: هل كريستيانو رونالدو برتغالي؟ أو هل يلعب في النصر؟" autocomplete="off">
           <button type="button" id="cl-ask-text-btn" class="btn btn-primary btn-sm">💬 اسأل</button>
         </div>
-        <div class="muted small-note">أو اسأل بالصفة / كتابة الدوري:</div>
+        <div class="muted small-note">أو اختر الصفة من القائمة (الدوري / النادي / الدولة / المركز):</div>
         <div class="inline-form" style="flex-wrap:wrap;">
           <select id="cl-ask-attr" class="input-sm">
             <option value="league">🏆 الدوري</option>
-            <option value="club">🛡️ النادي</option>
             <option value="country">🌍 الدولة</option>
             <option value="position">📍 المركز</option>
+            <option value="club">🛡️ النادي</option>
           </select>
-          <input type="text" id="cl-ask-league-input" list="cl-leagues-datalist" class="input-sm" style="flex:1; min-width:155px;" placeholder="اكتب الدوري: الدوري السعودي، الإنجليزي..." autocomplete="off">
-          <select id="cl-ask-val" class="input-sm hidden" style="flex:1; min-width:140px;"></select>
+          <select id="cl-ask-val" class="input-sm" style="flex:1; min-width:160px;"></select>
           <button type="button" id="cl-ask-btn" class="btn btn-outline btn-sm">اسأل الآن</button>
         </div>
       </div>
@@ -92,7 +93,7 @@
       <div class="celebs-guess-box">
         <h4>🎯 تخمين لاعب خصمك</h4>
         <div class="inline-form" style="margin-bottom:0.45rem; flex-wrap:wrap;">
-          <input type="text" id="cl-guess-league" list="cl-leagues-datalist" class="input-sm" style="flex:1; min-width:170px;" placeholder="🏆 اكتب الدوري الخاص باللاعب (الدوري السعودي، الإنجليزي...)" autocomplete="off">
+          <select id="cl-guess-league" class="input-sm" style="flex:1; min-width:170px;"><option value="">🏆 اختر الدوري لتخمينه...</option></select>
           <button type="button" id="cl-guess-league-btn" class="btn btn-outline btn-sm">🏆 تخمين الدوري</button>
         </div>
         <input type="text" id="cl-guess-search" placeholder="اكتب اسم اللاعب لتخمينه..." autocomplete="off">

@@ -1,30 +1,53 @@
-"""7 New Arcade Mini-Games (1v1 / Bot) with Exclusive Privileged Admin Powers:
-1. rps       - حجر ورقة مقص
+"""Arcade Mini-Games (1v1 / Bot) with Exclusive Privileged Admin Powers:
+1. rps       - حجر ورقة مقص (مع مشهد سينمائي)
 2. connect4  - أربع في صف
-3. memory    - لعبة الذاكرة
-4. mines     - كاسحة الألغام
-5. reaction  - تحدي السرعة
-6. wordle    - تخمين الكلمة
-7. dice      - سباق النرد
+3. memory    - لعبة الذاكرة (مع دوران ثلاثي الأبعاد)
+4. mines     - كاسحة الألغام (8×8 مع 3 قلوب + كشف وإلغاء الألغام للمسؤول)
+5. quiz_duel - تحدي أسئلة وجواب 1 ضد 1 (أسرع إجابة صحيحة تفوز)
 """
 
 import random
 
-MINI_GAME_TYPES = {"rps", "connect4", "memory", "mines", "reaction", "wordle", "dice"}
+MINI_GAME_TYPES = {"rps", "connect4", "memory", "mines", "quiz_duel"}
 
 RPS_CHOICES = ("rock", "paper", "scissors")
-RPS_LABELS = {"rock": "🪨 حجر", "paper": "📄 ورقة", "scissors": "✂️ مقص"}
+RPS_LABELS = {"rock": "✊ حجر", "paper": "✋ ورقة", "scissors": "✌️ مقص"}
 RPS_BEATS = {"rock": "scissors", "paper": "rock", "scissors": "paper"}
+RPS_SCENES = {
+    ("rock", "scissors"): "✊ الحجر يحطّم ✌️ المقص بقوة!",
+    ("scissors", "paper"): "✌️ المقص يقصّ ✋ الورقة إلى نصفين!",
+    ("paper", "rock"): "✋ الورقة تلفّ ✊ الحجر وتسيطر عليه!",
+}
 
 MEMORY_EMOJIS = ["⚽", "🏆", "🚀", "🔥", "💎", "🦁", "🎯", "👑"]
 
-WORDLE_WORDS = [
-    "مباراة", "بطولة", "سعودي", "ملعبك", "طيارة", "سيارة", "سفينة", "مدرسة",
-    "كابتن", "مهاجم", "حارسك", "شاطئك", "مطارك", "مسبحك", "قاربك", "كتابك",
-    "تلفاز", "ساعتك", "نظارة", "مفتاح", "قهوتك", "جوالك", "حصانك", "صقورك",
+QUIZ_DUEL_BANK = [
+    ("ما هي عاصمة المملكة العربية السعودية؟", ["جدة", "الرياض", "مكة المكرمة", "الدمام"], 1),
+    ("ما هي الدولة المصنّعة لسيارات تويوتا؟", ["ألمانيا", "اليابان", "كوريا", "أمريكا"], 1),
+    ("كم عدد قارات العالم؟", ["5", "6", "7", "8"], 2),
+    ("ما هو أكبر كوكب في المجموعة الشمسية؟", ["الأرض", "المريخ", "المشتري", "زحل"], 2),
+    ("ما هو الحيوان الموجود في شعار لامبورغيني؟", ["الأسد", "الثور", "النمر", "الصقر"], 1),
+    ("من هو اللاعب الوحيد الفائز بـ 8 كرات ذهبية؟", ["كريستيانو رونالدو", "ليونيل ميسي", "بيليه", "مارادونا"], 1),
+    ("ما هو أسرع حيوان بري في العالم؟", ["الأسد", "الفهد الصياد", "الحصان", "الغزال"], 1),
+    ("كم عدد ساعات اليوم الواحد؟", ["12", "20", "24", "30"], 2),
+    ("ما هو أكبر محيط في العالم؟", ["الأطلسي", "الهندي", "الهادئ", "المتجمد"], 2),
+    ("شيء يمشي بلا أرجل ويبكي بلا عيون، ما هو؟", ["السحاب", "الريح", "الوقت", "الظل"], 0),
+    ("ما هو الشيء الذي كلما أخذت منه كبر؟", ["البحر", "الحفرة", "الجبل", "النار"], 1),
+    ("ما هو الكوكب المعروف بالكوكب الأحمر؟", ["الزهرة", "المريخ", "عطارد", "نبتون"], 1),
+    ("كم عدد الحلقات في شعار سيارات أودي؟", ["3", "4", "5", "6"], 1),
+    ("ما هو العضو الذي يضخ الدم في جسم الإنسان؟", ["الرئة", "الكبد", "القلب", "المعدة"], 2),
+    ("كم عدد أيام السنة الميلادية العادية؟", ["360", "364", "365", "366"], 2),
+    ("ما هو الحيوان الذي يُلقب بسفينة الصحراء؟", ["الحصان", "الجمل", "الصقر", "الثعلب"], 1),
 ]
-# Keep strictly 5-character Arabic words
-WORDLE_5 = [w for w in WORDLE_WORDS if len(w) == 5] or ["بطولة", "سعودي", "طيارة", "سيارة", "سفينة", "مدرسة", "كابتن", "مهاجم", "نظارة", "مفتاح", "تلفاز"]
+
+
+def _pick_duel_question(used_idxs):
+    avail = [i for i in range(len(QUIZ_DUEL_BANK)) if i not in used_idxs]
+    if not avail:
+        avail = list(range(len(QUIZ_DUEL_BANK)))
+    idx = random.choice(avail)
+    q_txt, opts, ans = QUIZ_DUEL_BANK[idx]
+    return idx, {"text": q_txt, "options": list(opts), "correct": ans}
 
 
 def mini_init_state(game_type: str, players: list[dict]) -> dict:
@@ -37,7 +60,7 @@ def mini_init_state(game_type: str, players: list[dict]) -> dict:
             "last_round": None,
             "winner_seat": None,
             "priv_peeked": [False, False],
-            "last_event": "🪨📄✂️ اختر حجر أو ورقة أو مقص — الأول إلى 5 نقاط يفوز!",
+            "last_event": "✊✋✌️ اختر حجر أو ورقة أو مقص — الأول إلى 5 نقاط يفوز!",
         }
     if game_type == "connect4":
         return {
@@ -64,48 +87,31 @@ def mini_init_state(game_type: str, players: list[dict]) -> dict:
             "last_event": "🧠 افتح بطاقتين متشابهتين لتسجل نقطة وتكمل دورك!",
         }
     if game_type == "mines":
-        mines = sorted(random.sample(range(25), 5))
+        mines = sorted(random.sample(range(64), 10))
         return {
-            "size": 5,
+            "size": 8,
             "mines": mines,
-            "opened": [False] * 25,
+            "opened": [False] * 64,
+            "hearts": [3, 3],
             "scores": [0, 0],
-            "target": 8,
+            "target": 12,
             "turn_seat": 0,
             "winner_seat": None,
             "priv_radar": [False, False],
-            "last_event": "💣 افتح مربعاً آمناً لجمع الجواهر 💎 — تجنّب الـ 5 ألغام!",
+            "last_event": "💣 شبكة 8×8 — لكل لاعب 3 قلوب ❤️❤️❤️! اجمع 12 جوهرة 💎 أو تجنّب فقدان قلوبك!",
         }
-    if game_type == "reaction":
+    if game_type == "quiz_duel":
+        q_idx, q_obj = _pick_duel_question([])
         return {
+            "scores": [0, 0],
+            "target": 5,
             "round": 1,
-            "max_rounds": 5,
-            "scores": [0, 0],
-            "times": [None, None],
+            "used": [q_idx],
+            "question": q_obj,
+            "answered_wrong": [False, False],
             "winner_seat": None,
-            "is_draw": False,
-            "last_event": "⚡ انتظر حتى يتحول المربع للأخضر واضغط بأسرع ما يمكن!",
-        }
-    if game_type == "wordle":
-        secret = random.choice(WORDLE_5)
-        return {
-            "secret": secret,
-            "guesses": [[], []],
-            "max_tries": 6,
-            "winner_seat": None,
-            "is_draw": False,
             "priv_peeked": [False, False],
-            "last_event": "🔤 خمّن الكلمة العربية السرية المكونة من 5 حروف!",
-        }
-    if game_type == "dice":
-        return {
-            "scores": [0, 0],
-            "target": 50,
-            "round_pts": 0,
-            "last_dice": [0, 0],
-            "turn_seat": 0,
-            "winner_seat": None,
-            "last_event": "🎲 ارمِ النرد واجمع النقاط — ظهور الرقم 1 يصفّر نقاط الجولة!",
+            "last_event": "⚡ أسرع من يجيب صح يفوز بالجولة! الأول إلى 5 نقاط هو الفائز!",
         }
     return {}
 
@@ -126,20 +132,6 @@ def _c4_check_win(board, rows, cols, seat):
     return False
 
 
-def _wordle_eval(secret: str, guess: str) -> list[str]:
-    res = ["gray"] * 5
-    sec_list = list(secret)
-    for i in range(5):
-        if guess[i] == sec_list[i]:
-            res[i] = "green"
-            sec_list[i] = None
-    for i in range(5):
-        if res[i] == "gray" and guess[i] in sec_list:
-            res[i] = "yellow"
-            sec_list[sec_list.index(guess[i])] = None
-    return res
-
-
 def mini_apply_action(game_type: str, state: dict, seat: int, action: dict, players: list[dict], is_privileged: bool = False):
     if seat not in (0, 1):
         return state, "مقعد غير صالح."
@@ -156,7 +148,7 @@ def mini_apply_action(game_type: str, state: dict, seat: int, action: dict, play
     if state.get("winner_seat") is not None or state.get("is_draw"):
         return state, "انتهت المباراة — اضغط «جولة جديدة»."
 
-    # -------- 1. RPS --------
+    # -------- 1. RPS (Cinematic Duel) --------
     if game_type == "rps":
         if act == "priv_peek":
             if not is_privileged:
@@ -180,20 +172,33 @@ def mini_apply_action(game_type: str, state: dict, seat: int, action: dict, play
             if ch not in RPS_CHOICES:
                 return state, "اختيار غير صالح."
             state["picks"][seat] = ch
-            # If opponent is bot, bot picks immediately
             if len(players) > opp and players[opp].get("is_bot") and state["picks"][opp] is None:
                 state["picks"][opp] = random.choice(RPS_CHOICES)
             if state["picks"][0] and state["picks"][1]:
                 p0, p1 = state["picks"]
-                state["last_round"] = [p0, p1]
+                p0_name = players[0]["username"]
+                p1_name = players[1]["username"]
                 if p0 == p1:
-                    state["last_event"] = f"🤝 تعادل! كلاكما اختار {RPS_LABELS[p0]}."
+                    scene = f"🤝 تعادل! كلاكما اختار {RPS_LABELS[p0]}"
+                    r_win = None
                 elif RPS_BEATS[p0] == p1:
                     state["scores"][0] += 1
-                    state["last_event"] = f"🏆 فاز {players[0]['username']} بالجولة ({RPS_LABELS[p0]} يهزم {RPS_LABELS[p1]})!"
+                    scene = RPS_SCENES.get((p0, p1), "")
+                    r_win = 0
                 else:
                     state["scores"][1] += 1
-                    state["last_event"] = f"🏆 فاز {players[1]['username']} بالجولة ({RPS_LABELS[p1]} يهزم {RPS_LABELS[p0]})!"
+                    scene = RPS_SCENES.get((p1, p0), "")
+                    r_win = 1
+                state["last_round"] = {
+                    "p0": p0,
+                    "p1": p1,
+                    "p0_name": p0_name,
+                    "p1_name": p1_name,
+                    "winner": r_win,
+                    "scene": scene,
+                    "seq": state["round"],
+                }
+                state["last_event"] = scene if r_win is None else f"🏆 {players[r_win]['username']} فاز بالجولة! {scene}"
                 state["picks"] = [None, None]
                 state["priv_peeked"] = [False, False]
                 state["round"] += 1
@@ -289,25 +294,43 @@ def mini_apply_action(game_type: str, state: dict, seat: int, action: dict, play
             return state, None
         return state, "إجراء غير معروف."
 
-    # -------- 4. MINES --------
+    # -------- 4. MINES (8x8 + 3 Hearts + Admin Radar & Defuse) --------
     if game_type == "mines":
         if act == "priv_radar":
             if not is_privileged:
                 return state, "متاحة للمسؤول بالقدرات فقط."
             state["priv_radar"][seat] = True
             return state, None
+        if act == "priv_defuse":
+            if not is_privileged:
+                return state, "متاحة للمسؤول بالقدرات فقط."
+            idx = action.get("idx")
+            if isinstance(idx, int) and idx in state["mines"]:
+                state["mines"].remove(idx)
+                state["last_event"] = f"🛠️ ألغى المسؤول {pname} لغماً من الخريطة!"
+            elif state["mines"]:
+                state["mines"].pop(0)
+                state["last_event"] = f"🛠️ ألغى المسؤول {pname} أحد الألغام المخفية!"
+            else:
+                return state, "لا توجد ألغام متبقية لإلغائها!"
+            return state, None
         if state["turn_seat"] != seat:
             return state, "ليس دورك الآن."
         if act == "open":
             idx = action.get("idx")
-            if not isinstance(idx, int) or not (0 <= idx < 25):
+            if not isinstance(idx, int) or not (0 <= idx < 64):
                 return state, "مربع غير صالح."
             if state["opened"][idx]:
                 return state, "هذا المربع مفتوح مسبقاً."
             state["opened"][idx] = True
             if idx in state["mines"]:
-                state["winner_seat"] = opp
-                state["last_event"] = f"💥 انفجر لغم على {pname}! فاز {players[opp]['username']}!"
+                state["hearts"][seat] = max(0, state["hearts"][seat] - 1)
+                if state["hearts"][seat] <= 0:
+                    state["winner_seat"] = opp
+                    state["last_event"] = f"💥 فقد {pname} جميع قلوبه! فاز {players[opp]['username']}!"
+                else:
+                    state["turn_seat"] = opp
+                    state["last_event"] = f"💥 لغم! خسر {pname} قلباً (المتبقي {state['hearts'][seat]} ❤️) — دور {players[opp]['username']}."
             else:
                 state["scores"][seat] += 1
                 if state["scores"][seat] >= state["target"]:
@@ -319,116 +342,60 @@ def mini_apply_action(game_type: str, state: dict, seat: int, action: dict, play
             return state, None
         return state, "إجراء غير معروف."
 
-    # -------- 5. REACTION --------
-    if game_type == "reaction":
-        if act == "priv_boost":
-            if not is_privileged:
-                return state, "متاحة للمسؤول بالقدرات فقط."
-            action = {"type": "tap", "ms": 15}
-            act = "tap"
-        if act == "tap":
-            try:
-                ms = max(10, min(9999, int(action.get("ms", 500))))
-            except (TypeError, ValueError):
-                ms = 500
-            state["times"][seat] = ms
-            if len(players) > opp and players[opp].get("is_bot") and state["times"][opp] is None:
-                diff = state.get("bot_difficulty", "medium")
-                lo, hi = (160, 260) if diff == "hard" else ((240, 380) if diff == "medium" else (360, 560))
-                state["times"][opp] = random.randint(lo, hi)
-            if state["times"][0] is not None and state["times"][1] is not None:
-                t0, t1 = state["times"]
-                if t0 < t1:
-                    state["scores"][0] += 1
-                    state["last_event"] = f"⚡ الأسرع {players[0]['username']} ({t0}ms مقابل {t1}ms)!"
-                elif t1 < t0:
-                    state["scores"][1] += 1
-                    state["last_event"] = f"⚡ الأسرع {players[1]['username']} ({t1}ms مقابل {t0}ms)!"
-                else:
-                    state["last_event"] = f"🤝 تعادل تام ({t0}ms)!"
-                state["times"] = [None, None]
-                if state["round"] >= state["max_rounds"]:
-                    if state["scores"][0] > state["scores"][1]:
-                        state["winner_seat"] = 0
-                    elif state["scores"][1] > state["scores"][0]:
-                        state["winner_seat"] = 1
-                    else:
-                        state["is_draw"] = True
-                else:
-                    state["round"] += 1
-            else:
-                state["last_event"] = f"⚡ سجّل {pname} زمن {ms}ms — بانتظار الخصم..."
-            return state, None
-        return state, "إجراء غير معروف."
-
-    # -------- 6. WORDLE --------
-    if game_type == "wordle":
+    # -------- 5. QUIZ DUEL (1v1 أسئلة وجواب — أسرع إجابة صح تفوز) --------
+    if game_type == "quiz_duel":
         if act == "priv_peek":
             if not is_privileged:
                 return state, "متاحة للمسؤول بالقدرات فقط."
             state["priv_peeked"][seat] = True
             return state, None
-        if act == "guess":
-            word = str(action.get("word") or "").strip()
-            if len(word) != 5:
-                return state, "يرجى كتابة كلمة عربية من 5 حروف بالضبط."
-            if len(state["guesses"][seat]) >= state["max_tries"]:
-                return state, "انتهت محاولاتك الـ 6."
-            colors = _wordle_eval(state["secret"], word)
-            state["guesses"][seat].append({"word": word, "colors": colors})
-            if word == state["secret"]:
-                state["winner_seat"] = seat
-                state["last_event"] = f"🏆 أحسنت يا {pname}! خمّنت الكلمة السرية «{state['secret']}»!"
-            else:
-                if len(players) > opp and players[opp].get("is_bot") and len(state["guesses"][opp]) < state["max_tries"]:
-                    b_guess = state["secret"] if (state.get("bot_difficulty") == "hard" and len(state["guesses"][opp]) >= 3) else random.choice(WORDLE_5)
-                    state["guesses"][opp].append({"word": b_guess, "colors": _wordle_eval(state["secret"], b_guess)})
-                    if b_guess == state["secret"]:
-                        state["winner_seat"] = opp
-                        state["last_event"] = f"🤖 خمّن البوت الكلمة السرية «{state['secret']}»!"
-                        return state, None
-                if all(len(g) >= state["max_tries"] for g in state["guesses"]):
-                    state["is_draw"] = True
-                    state["last_event"] = f"🤝 انتهت المحاولات — الكلمة السرية كانت «{state['secret']}»!"
+        if act == "answer":
+            try:
+                opt = int(action.get("opt"))
+            except (TypeError, ValueError):
+                return state, "اختر إجابة صحيحة."
+            if not (0 <= opt <= 3):
+                return state, "خيار غير صالح."
+            q = state["question"]
+            if opt == q["correct"]:
+                state["scores"][seat] += 1
+                if state["scores"][seat] >= state["target"]:
+                    state["winner_seat"] = seat
+                    state["last_event"] = f"🏆 أنت الفائز يا {pname}! حسمت تحدي الأسئلة بـ {state['scores'][seat]} نقاط!"
                 else:
-                    state["last_event"] = f"🔤 محاولة جديدة من {pname} ({len(state['guesses'][seat])}/{state['max_tries']})."
-            return state, None
-        return state, "إجراء غير معروف."
-
-    # -------- 7. DICE RACE --------
-    if game_type == "dice":
-        if state["turn_seat"] != seat:
-            return state, "ليس دورك الآن."
-        if act == "priv_lucky":
-            if not is_privileged:
-                return state, "متاحة للمسؤول بالقدرات فقط."
-            state["last_dice"] = [6, 6]
-            state["round_pts"] += 12
-            state["last_event"] = f"🎯 نرد محظوظ لـ {pname}: 6 + 6 (+12 نقطة في الجولة)!"
-            return state, None
-        if act == "roll":
-            d1, d2 = random.randint(1, 6), random.randint(1, 6)
-            state["last_dice"] = [d1, d2]
-            if d1 == 1 or d2 == 1:
-                state["round_pts"] = 0
-                state["turn_seat"] = opp
-                state["last_event"] = f"💥 طلع الرقم 1 لـ {pname} ({d1} و {d2})! ضاعت نقاط الجولة — دور {players[opp]['username']}."
+                    nxt_idx, nxt_q = _pick_duel_question(state["used"])
+                    state["used"].append(nxt_idx)
+                    state["question"] = nxt_q
+                    state["round"] += 1
+                    state["answered_wrong"] = [False, False]
+                    state["priv_peeked"] = [False, False]
+                    state["last_event"] = f"⚡ أسرع إجابة صح من {pname}! انتقلنا للسؤال التالي!"
             else:
-                state["round_pts"] += d1 + d2
-                state["last_event"] = f"🎲 رمى {pname}: {d1} + {d2} (مجموع الجولة: {state['round_pts']})."
-            return state, None
-        if act == "hold":
-            if state["round_pts"] <= 0:
-                return state, "ارمِ النرد أولاً قبل التثبيت!"
-            state["scores"][seat] += state["round_pts"]
-            gained = state["round_pts"]
-            state["round_pts"] = 0
-            if state["scores"][seat] >= state["target"]:
-                state["winner_seat"] = seat
-                state["last_event"] = f"🏆 فاز {pname} بسباق النرد برصيد {state['scores'][seat]} نقطة!"
-            else:
-                state["turn_seat"] = opp
-                state["last_event"] = f"🏦 ثبّت {pname} +{gained} نقطة — دور {players[opp]['username']}."
+                state["answered_wrong"][seat] = True
+                if len(players) > opp and players[opp].get("is_bot"):
+                    # Bot answers on human mistake
+                    state["scores"][opp] += 1
+                    if state["scores"][opp] >= state["target"]:
+                        state["winner_seat"] = opp
+                        state["last_event"] = f"🤖 فاز {players[opp]['username']} بتحدي الأسئلة!"
+                    else:
+                        nxt_idx, nxt_q = _pick_duel_question(state["used"])
+                        state["used"].append(nxt_idx)
+                        state["question"] = nxt_q
+                        state["round"] += 1
+                        state["answered_wrong"] = [False, False]
+                        state["priv_peeked"] = [False, False]
+                        state["last_event"] = f"❌ إجابة خاطئة من {pname} — خطف {players[opp]['username']} النقطة!"
+                elif all(state["answered_wrong"]):
+                    nxt_idx, nxt_q = _pick_duel_question(state["used"])
+                    state["used"].append(nxt_idx)
+                    state["question"] = nxt_q
+                    state["round"] += 1
+                    state["answered_wrong"] = [False, False]
+                    state["priv_peeked"] = [False, False]
+                    state["last_event"] = "❌ أخطأ كلاكما — ننتقل للسؤال التالي!"
+                else:
+                    state["last_event"] = f"❌ إجابة خاطئة من {pname} — الفرصة الآن لـ {players[opp]['username']}!"
             return state, None
         return state, "إجراء غير معروف."
 
@@ -462,16 +429,11 @@ def mini_bot_step(game_type: str, state: dict, bot_seat: int, players: list[dict
             if state.get("turn_seat") == bot_seat and state.get("winner_seat") is None:
                 state, _ = mini_apply_action("memory", state, bot_seat, {"type": "flip", "idx": b}, players)
     elif game_type == "mines":
-        closed = [i for i in range(25) if not state["opened"][i]]
+        closed = [i for i in range(64) if not state["opened"][i]]
         if closed:
             safe = [i for i in closed if i not in state["mines"]]
-            pick = random.choice(safe) if (safe and difficulty == "hard" and random.random() < 0.75) else random.choice(closed)
+            pick = random.choice(safe) if (safe and difficulty == "hard" and random.random() < 0.78) else random.choice(closed)
             state, _ = mini_apply_action("mines", state, bot_seat, {"type": "open", "idx": pick}, players)
-    elif game_type == "dice":
-        if state.get("round_pts", 0) >= 14 or (state["scores"][bot_seat] + state.get("round_pts", 0) >= state["target"]):
-            state, _ = mini_apply_action("dice", state, bot_seat, {"type": "hold"}, players)
-        else:
-            state, _ = mini_apply_action("dice", state, bot_seat, {"type": "roll"}, players)
     return state
 
 
@@ -486,7 +448,7 @@ def mini_sanitize(game_type: str, state: dict, viewer_seat, players: list[dict],
         peeked = bool(is_privileged and (state.get("priv_peeked") or [False, False])[my_seat])
         out["my_pick"] = state["picks"][my_seat]
         out["opp_picked"] = state["picks"][opp] is not None
-        out["priv_opp_pick"] = state["picks"][opp] if (peeked or finished) else None
+        out["priv_opp_pick"] = RPS_LABELS.get(state["picks"][opp]) if ((peeked or finished) and state["picks"][opp]) else None
         out.pop("picks", None)
     elif game_type == "memory":
         xray = bool(is_privileged and (state.get("priv_xray") or [False, False])[my_seat])
@@ -500,10 +462,10 @@ def mini_sanitize(game_type: str, state: dict, viewer_seat, players: list[dict],
         out["visible_mines"] = list(state["mines"]) if (finished or radar) else []
         out["hit_mines"] = [i for i in state["mines"] if state["opened"][i]]
         out.pop("mines", None)
-    elif game_type == "wordle":
+    elif game_type == "quiz_duel":
         peeked = bool(is_privileged and (state.get("priv_peeked") or [False, False])[my_seat])
-        out["priv_secret"] = state["secret"] if (finished or peeked) else None
-        out["my_guesses"] = state["guesses"][my_seat]
-        out["opp_tries"] = len(state["guesses"][opp])
-        out.pop("secret", None)
+        q = dict(state.get("question") or {})
+        correct_idx = q.pop("correct", None)
+        out["question"] = q
+        out["priv_correct_idx"] = correct_idx if (finished or peeked) else None
     return out

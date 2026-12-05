@@ -6,10 +6,13 @@
   <div class="choose-welcome-pill">
     👋 أهلاً بك يا {{ g.user['username'] }}{% if my_role_badge %} <span class="role-chip {{ 'role-gold' if my_role_is_gold else 'role-mod' }}">{{ my_role_badge }}</span>{% endif %}
   </div>
-  <h1 class="choose-title">تبغى تلعب ألغاز ولا تبغى تلعب الشطرنج أو الألعاب الجماعية؟</h1>
+  <h1 class="choose-title">مرحباً بك في لمّة الأبطال — 20 لعبة وتحدي!</h1>
   <p class="muted choose-subtitle">
-    اختر أي لعبة تريدها الآن — العب مباشرة مع أصدقائك أو ضد البوت!
+    العب الألغاز، الشطرنج، أو تحدَّ أصدقاءك والكمبيوتر في صالة الألعاب الجماعية والكلاسيكية.
   </p>
+  <div class="choose-search-bar">
+    <input type="search" id="choose-game-search" placeholder="🔍 ابحث عن لعبة (مثال: شطرنج، بلياردو، جاسوس، سفن، ذاكرة...)" autocomplete="off">
+  </div>
 </section>
 
 <section class="choose-grid">
@@ -20,11 +23,11 @@
       <div class="choice-icon-box">⚽</div>
       <span class="badge badge-points">{{ stats.score }} نقطة</span>
     </div>
-    <h2>لعب الألغاز والتحديات</h2>
-    <p class="muted">ألغاز كرة القدم، أعلام المنتخبات، وخرائط الدول مع 4 خيارات.</p>
+    <h2>أسئلة وجواب وألغاز</h2>
+    <p class="muted">أسئلة كرة القدم، سيارات، معلومات عامة، ألغاز، أعلام المنتخبات، وخرائط الدول.</p>
     <div class="choice-footer">
       <span class="muted small-note">التقدم: {{ stats.answered_count }} / {{ stats.total_questions }}</span>
-      <span class="btn btn-primary btn-sm">ابدأ الألغاز ⬅</span>
+      <span class="btn btn-primary btn-sm">ابدأ الأسئلة ⬅</span>
     </div>
   </a>
 
@@ -80,7 +83,7 @@
 
   <a href="{{ url_for('games.game_lobby', game_type='jackaroo') }}" class="card glass-choice-card arcade-card">
     <div class="choice-top-row">
-      <div class="choice-icon-box">🎲</div>
+      <div class="choice-icon-box">🃏</div>
       <span class="badge badge-points">1v1 • 3 • 2v2</span>
     </div>
     <h3>جاكارو (Jackaroo)</h3>
@@ -179,17 +182,17 @@
 
   <a href="{{ url_for('games.game_lobby', game_type='rps') }}" class="card glass-choice-card arcade-card">
     <div class="choice-top-row">
-      <div class="choice-icon-box">🪨</div>
-      <span class="badge badge-ok">جديد! 1v1 / بوت</span>
+      <div class="choice-icon-box">✊</div>
+      <span class="badge badge-ok">مشهد سينمائي</span>
     </div>
     <h3>حجر ورقة مقص</h3>
-    <p class="muted small-note">تحدي سريع حتى 5 نقاط مع أصدقائك أو ضد البوت.</p>
+    <p class="muted small-note">تحدي سريع حتى 5 نقاط مع مشهد سينمائي لكل جولة.</p>
   </a>
 
   <a href="{{ url_for('games.game_lobby', game_type='connect4') }}" class="card glass-choice-card arcade-card">
     <div class="choice-top-row">
       <div class="choice-icon-box">🔴</div>
-      <span class="badge badge-ok">جديد! 7×6</span>
+      <span class="badge badge-ok">7×6</span>
     </div>
     <h3>أربع في صف</h3>
     <p class="muted small-note">أسقط القطع واصنع 4 متتالية قبل خصمك!</p>
@@ -198,7 +201,7 @@
   <a href="{{ url_for('games.game_lobby', game_type='memory') }}" class="card glass-choice-card arcade-card">
     <div class="choice-top-row">
       <div class="choice-icon-box">🧠</div>
-      <span class="badge badge-ok">جديد! 16 بطاقة</span>
+      <span class="badge badge-ok">دوران ثلاثي الأبعاد</span>
     </div>
     <h3>لعبة الذاكرة</h3>
     <p class="muted small-note">تطابق البطاقات المتشابهة واجمع أعلى النقاط.</p>
@@ -207,37 +210,19 @@
   <a href="{{ url_for('games.game_lobby', game_type='mines') }}" class="card glass-choice-card arcade-card">
     <div class="choice-top-row">
       <div class="choice-icon-box">💣</div>
-      <span class="badge badge-ok">جديد! 5×5</span>
+      <span class="badge badge-ok">8×8 • 3 قلوب ❤️</span>
     </div>
     <h3>كاسحة الألغام</h3>
-    <p class="muted small-note">اجمع الجواهر 💎 وتجنّب الألغام المخفية!</p>
+    <p class="muted small-note">اجمع الجواهر 💎 من شبكة 8×8 ولكل لاعب 3 قلوب!</p>
   </a>
 
-  <a href="{{ url_for('games.game_lobby', game_type='reaction') }}" class="card glass-choice-card arcade-card">
+  <a href="{{ url_for('games.game_lobby', game_type='quiz_duel') }}" class="card glass-choice-card arcade-card">
     <div class="choice-top-row">
       <div class="choice-icon-box">⚡</div>
-      <span class="badge badge-ok">جديد! 5 جولات</span>
+      <span class="badge badge-points">جديد! 1 ضد 1</span>
     </div>
-    <h3>تحدي السرعة</h3>
-    <p class="muted small-note">اضغط فور تحول المربع للأخضر وسجّل أسرع زمن!</p>
-  </a>
-
-  <a href="{{ url_for('games.game_lobby', game_type='wordle') }}" class="card glass-choice-card arcade-card">
-    <div class="choice-top-row">
-      <div class="choice-icon-box">🔤</div>
-      <span class="badge badge-ok">جديد! 5 حروف</span>
-    </div>
-    <h3>تخمين الكلمة</h3>
-    <p class="muted small-note">خمّن الكلمة العربية السرية بتلميحات الألوان!</p>
-  </a>
-
-  <a href="{{ url_for('games.game_lobby', game_type='dice') }}" class="card glass-choice-card arcade-card">
-    <div class="choice-top-row">
-      <div class="choice-icon-box">🎲</div>
-      <span class="badge badge-ok">جديد! إلى 50</span>
-    </div>
-    <h3>سباق النرد</h3>
-    <p class="muted small-note">ارمِ النرد وثبّت نقاطك قبل أن يظهر الرقم 1!</p>
+    <h3>تحدي أسئلة وجواب</h3>
+    <p class="muted small-note">أسرع لاعب يجيب صح يفوز بالجولة — الأول إلى 5 نقاط!</p>
   </a>
 </section>
 
@@ -251,4 +236,19 @@
   </div>
   <a href="{{ url_for('reviews_page') }}" class="btn btn-primary">⭐ أضف تقييمك وملاحظتك ⬅</a>
 </section>
+
+<script>
+  (function () {
+    const inp = document.getElementById("choose-game-search");
+    if (!inp) return;
+    const cards = Array.from(document.querySelectorAll(".glass-choice-card"));
+    inp.addEventListener("input", () => {
+      const q = inp.value.trim().toLowerCase();
+      cards.forEach((c) => {
+        const match = !q || c.textContent.toLowerCase().includes(q);
+        c.style.display = match ? "" : "none";
+      });
+    });
+  })();
+</script>
 {% endblock %}
