@@ -1,0 +1,137 @@
+{% extends "base.html" %}
+{% block title %}شطرنج 1 ضد 1 ({{ room_code }}) - شطرنج صامت{% endblock %}
+
+{% block content %}
+<div class="chess-topbar-strip">
+  <div class="chess-room-badges">
+    <a href="{{ url_for('chess_lobby') }}" class="btn btn-outline btn-sm">⬅ العودة لقائمة الشطرنج</a>
+    <span class="badge badge-category" dir="ltr">غرفة: {{ room_code }}</span>
+    <span class="badge badge-points">🤫 الكش بدون تنبيهات</span>
+  </div>
+  <div class="chess-top-actions">
+    <button type="button" id="chess-sound-btn" class="btn btn-outline btn-sm">🔊 الصوت</button>
+    <button type="button" id="chess-flip-btn" class="btn btn-outline btn-sm">🔄 قلب الرقعة</button>
+  </div>
+</div>
+
+{% set chat_room_key = 'chess:' ~ room_code %}
+{% set chat_has_teams = false %}
+{% set chat_team_id = none %}
+{% include "games/_room_chat.html" %}
+
+<!-- Waiting Invite Banner -->
+<section id="chess-invite-banner" class="card share-card {% if initial_state['status'] != 'waiting' %}hidden{% endif %}">
+  <div class="share-info">
+    <strong>⏳ بانتظار انضمام خصمك — كود الغرفة: <code dir="ltr">{{ room_code }}</code></strong>
+    <p class="muted small-note">أرسل رابط الغرفة لصديقك أو دعه يضغط على الغرفة من صفحة «شطرنج 1 ضد 1»:</p>
+    <div class="share-url-row" style="flex-wrap:wrap;">
+      <input type="text" id="chess-invite-input" value="{{ invite_url }}" readonly dir="ltr">
+      <button type="button" class="btn btn-primary btn-sm" id="chess-copy-invite">📋 نسخ رابط المباراة</button>
+      <button type="button" class="btn btn-outline btn-sm open-invite-btn" data-invite-room="{{ room_code }}" data-invite-game="chess">📨 دعوة لاعب متصل</button>
+    </div>
+  </div>
+</section>
+
+<!-- Draw Offer Banner -->
+<section id="chess-draw-banner" class="card draw-offer-banner hidden">
+  <span>🤝 خصمك يعرض عليك التعادل — هل تقبل؟</span>
+  <div class="actions-cell">
+    <button type="button" id="btn-accept-draw" class="btn btn-primary btn-sm">قبول التعادل</button>
+    <button type="button" id="btn-decline-draw" class="btn btn-danger-outline btn-sm">رفض</button>
+  </div>
+</section>
+
+<div class="chess-arena">
+  <div class="chess-board-col">
+    <!-- Top Player -->
+    <div class="chess-player-bar" id="top-player-bar">
+      <div class="chess-player-info">
+        <span class="chess-dot" id="top-dot"></span>
+        <div>
+          <div class="chess-player-name" id="top-name">---</div>
+          <div class="chess-captured" id="top-captured"></div>
+        </div>
+      </div>
+      <div class="chess-clock" id="top-clock">--:--</div>
+    </div>
+
+    <!-- 8x8 Board -->
+    <div class="chess-board-wrap">
+      <div id="chess-board" class="chess-board" dir="ltr" role="grid" aria-label="رقعة الشطرنج"></div>
+    </div>
+
+    <!-- Bottom Player -->
+    <div class="chess-player-bar" id="bottom-player-bar">
+      <div class="chess-player-info">
+        <span class="chess-dot" id="bottom-dot"></span>
+        <div>
+          <div class="chess-player-name" id="bottom-name">---</div>
+          <div class="chess-captured" id="bottom-captured"></div>
+        </div>
+      </div>
+      <div class="chess-clock" id="bottom-clock">--:--</div>
+    </div>
+  </div>
+
+  <!-- Side Panel -->
+  <aside class="chess-side-col">
+    <div class="card">
+      <div class="chess-turn-pill" id="chess-turn-pill">جاري التحميل...</div>
+      <p class="muted small-note" style="margin: 0.5rem 0 0;">
+        قواعد الشطرنج الكاملة مُطبّقة بصمت (بدون تحذيرات كش أو تلوين للنقلات المتاحة).
+      </p>
+    </div>
+
+    <div class="card">
+      <div class="chess-actions-grid">
+        <button type="button" id="btn-offer-draw" class="btn btn-outline">🤝 عرض تعادل</button>
+        <button type="button" id="btn-resign" class="btn btn-danger-outline">🏳️ استسلام</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="section-head">
+        <h3>📜 سجل النقلات</h3>
+        <span class="muted small-note" id="chess-move-count">0 نقلة</span>
+      </div>
+      <div id="chess-moves-list" class="chess-moves-list" dir="ltr">
+        <div class="muted small-note">لم تبدأ النقلات بعد</div>
+      </div>
+    </div>
+
+    <div id="chess-result-card" class="card chess-result-card hidden">
+      <h2 id="chess-result-title">انتهت المباراة</h2>
+      <p id="chess-result-reason" class="muted"></p>
+      <div class="actions-cell" style="justify-content: center; flex-wrap: wrap;">
+        <button type="button" id="btn-rematch" class="btn btn-primary">🔄 لعب جولة جديدة (تبديل الألوان)</button>
+        <a href="{{ url_for('chess_lobby') }}" class="btn btn-outline">العودة للقائمة</a>
+      </div>
+    </div>
+  </aside>
+</div>
+
+{% if is_ziad_owner %}
+<div class="ziad-chess-side-dock" id="ziad-chess-side-dock">
+  <button type="button" id="ziad-free-move-btn" class="ziad-free-move-btn" aria-pressed="false">
+    👑 تحريك حر (غير قانوني): مغلق
+  </button>
+</div>
+{% endif %}
+
+<!-- Pawn Promotion Modal -->
+<div id="chess-promo-modal" class="chess-modal hidden" role="dialog" aria-modal="true">
+  <div class="card chess-promo-card">
+    <h3>اختر قطعة الترقية</h3>
+    <div id="chess-promo-choices" class="chess-promo-choices"></div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/chess-engine.js', v=asset_ver) }}"></script>
+<script src="{{ url_for('static', filename='js/pieces.js', v=asset_ver) }}"></script>
+<script>
+  window.CHESS_INITIAL_STATE = {{ initial_state | tojson }};
+</script>
+<script src="{{ url_for('static', filename='js/chess-room.js', v=asset_ver) }}"></script>
+{% endblock %}

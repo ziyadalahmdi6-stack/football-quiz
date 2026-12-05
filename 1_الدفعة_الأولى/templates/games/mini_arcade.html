@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}{{ info.title }} - غرفة {{ room_code }}{% endblock %}
+
+{% block content %}
+{% include "games/_room_header.html" %}
+
+<section class="card mini-game-card">
+  <div class="liars-players" id="mg-players"></div>
+  <div class="flash flash-info" id="mg-event" style="margin: 0.7rem 0;">جاري التحميل...</div>
+
+  <div class="priv-power-bar hidden" id="mg-priv-bar"></div>
+  <div class="spy-priv-secret hidden" id="mg-priv-secret"></div>
+
+  <div id="mg-stage" class="mg-stage"></div>
+
+  <div class="inline-form" style="justify-content:center; margin-top:0.85rem;">
+    <button type="button" id="mg-rematch-btn" class="btn btn-primary hidden">🔄 جولة جديدة</button>
+  </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  window.ARCADE_INIT = {{ initial_data | tojson }};
+</script>
+<script src="{{ url_for('static', filename='js/games/mini_arcade.js', v=asset_ver) }}"></script>
+{% endblock %}

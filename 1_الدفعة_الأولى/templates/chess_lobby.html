@@ -1,0 +1,241 @@
+{% extends "base.html" %}
+{% block title %}ساحة الشطرنج الصامت - 1 ضد 1 والكمبيوتر والمشاهير{% endblock %}
+
+{% block content %}
+<section class="card chess-hero">
+  <div>
+    <h1>♟️ ساحة الشطرنج الصامت</h1>
+    <p class="muted">
+      العب 1 ضد 1 مع صديقك، أو تدرّج في هزيمة بوتات الكمبيوتر لفتح المستويات الأعلى، أو تحدَّ مشاهير الشطرنج بنفس أسلوبهم ومستواهم!
+    </p>
+  </div>
+  <span class="badge badge-points">🤫 الكش الصامت مفعّل (بدون تنبيهات)</span>
+</section>
+
+<!-- Bot Progression Ladder -->
+<section class="card" id="bots-section">
+  <div class="section-head">
+    <div>
+      <h2>🤖 مستويات الكمبيوتر (تحدي التدرج)</h2>
+      <p class="muted small-note">لفتح المستوى الأعلى يجب أن تهزم البوتات السابقة كلها — تقدمك: <strong>{{ defeated_bots }} / {{ bots|length }}</strong></p>
+    </div>
+    <div class="color-picker-inline">
+      <label for="bot-color-pref" class="small-note">لونك:</label>
+      <select id="bot-color-pref" class="input-sm">
+        <option value="w" selected>أبيض</option>
+        <option value="b">أسود</option>
+        <option value="random">عشوائي</option>
+      </select>
+    </div>
+  </div>
+
+  <div class="bot-grid">
+    {% for bot in bots %}
+    <div class="bot-card {% if not bot['unlocked'] %}bot-locked{% endif %} {% if bot['wins'] > 0 %}bot-beaten{% endif %}">
+      <div class="bot-card-top">
+        <span class="bot-avatar">{{ bot['avatar'] }}</span>
+        <div>
+          <div class="bot-name">المستوى {{ bot['level'] }}: {{ bot['name'] }}</div>
+          <div class="bot-badges">
+            <span class="badge badge-points">ELO {{ bot['elo'] }}</span>
+            {% if bot['wins'] > 0 %}
+              <span class="badge badge-ok">✅ مهزوم ({{ bot['wins'] }})</span>
+            {% elif bot['unlocked'] %}
+              <span class="badge badge-category">🔓 مفتوح</span>
+            {% else %}
+              <span class="badge badge-wait">🔒 مقفل</span>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+      <p class="muted small-note">{{ bot['style'] }}</p>
+      <div class="bot-card-foot">
+        <span class="muted small-note">فوز {{ bot['wins'] }} | تعادل {{ bot['draws'] }} | خسارة {{ bot['losses'] }}</span>
+        {% if bot['unlocked'] %}
+          <a href="{{ url_for('chess_bot_match', opponent_id=bot['id']) }}" class="btn btn-primary btn-sm bot-play-link">⚔️ تحدّي</a>
+        {% else %}
+          <span class="btn btn-outline btn-sm disabled-btn">🔒 اهزم السابق أولاً</span>
+        {% endif %}
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+</section>
+
+<!-- Chess Celebrities / Legends -->
+<section class="card">
+  <div class="section-head">
+    <div>
+      <h2>🌟 تحدي مشاهير الشطرنج</h2>
+      <p class="muted small-note">تحدَّ أساطير الشطرنج المفتوحة للجميع — كل نجم يلعب بافتتاحياته وأسلوبه ومستواه الحقيقي</p>
+    </div>
+  </div>
+
+  <div class="bot-grid">
+    {% for lg in legends %}
+    <div class="bot-card legend-card {% if lg['wins'] > 0 %}bot-beaten{% endif %}">
+      <div class="bot-card-top">
+        <span class="bot-avatar">{{ lg['avatar'] }}</span>
+        <div>
+          <div class="bot-name">{{ lg['name'] }} <span class="muted small-note">— {{ lg['title'] }}</span></div>
+          <div class="bot-badges">
+            <span class="badge badge-points">ELO {{ lg['elo'] }}</span>
+            <span class="badge badge-category">{{ lg['opening'] }}</span>
+          </div>
+        </div>
+      </div>
+      <p class="muted small-note">{{ lg['style'] }}</p>
+      <div class="bot-card-foot">
+        <span class="muted small-note">فوز {{ lg['wins'] }} | تعادل {{ lg['draws'] }} | خسارة {{ lg['losses'] }}</span>
+        <a href="{{ url_for('chess_bot_match', opponent_id=lg['id']) }}" class="btn btn-primary btn-sm bot-play-link">⚔️ تحدَّ النجم</a>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+</section>
+
+<!-- 1v1 Friends Section -->
+<div class="admin-grid" id="friends-section">
+  <!-- Create Room -->
+  <section class="card">
+    <h2>⚔️ إنشاء غرفة 1 ضد 1 (مع صديق)</h2>
+    <form method="POST" action="{{ url_for('chess_create') }}" class="form-stack">
+      <div class="grid-3">
+        <div class="form-group">
+          <label for="chess-color">لونك</label>
+          <select id="chess-color" name="color">
+            <option value="w" selected>الأبيض</option>
+            <option value="b">الأسود</option>
+            <option value="random">عشوائي</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="chess-time">الوقت لكل لاعب</label>
+          <select id="chess-time" name="time_seconds">
+            <option value="180">3 دقائق</option>
+            <option value="300">5 دقائق</option>
+            <option value="600" selected>10 دقائق</option>
+            <option value="900">15 دقيقة</option>
+            <option value="0">بدون مؤقت</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="chess-inc">الزيادة لكل نقلة</label>
+          <select id="chess-inc" name="increment_seconds">
+            <option value="0" selected>بدون</option>
+            <option value="2">+2 ثانية</option>
+            <option value="5">+5 ثوانٍ</option>
+          </select>
+        </div>
+      </div>
+      <button type="submit" class="btn btn-primary btn-lg btn-block">♟️ إنشاء غرفة 1 ضد 1</button>
+    </form>
+  </section>
+
+  <!-- Join by Code -->
+  <section class="card">
+    <h2>🔑 الانضمام لغرفة صديق بالكود</h2>
+    <p class="muted small-note">إذا أنشأ صديقك غرفة وأعطاك الكود، أدخله هنا للدخول مباشرة إلى المباراة:</p>
+    <form method="POST" action="{{ url_for('chess_join') }}" class="form-stack">
+      <div class="form-group">
+        <label for="join-room-code">كود الغرفة</label>
+        <input type="text" id="join-room-code" name="room_code" placeholder="مثال: K7M4P" maxlength="8" dir="ltr" required style="text-transform: uppercase; letter-spacing: 2px; font-weight: 800;">
+      </div>
+      <button type="submit" class="btn btn-outline btn-lg btn-block">انضمام للمباراة</button>
+    </form>
+  </section>
+</div>
+
+<!-- Waiting Rooms & My Active Games -->
+<section class="card">
+  <div class="section-head">
+    <h2>🏟️ غرف 1 ضد 1 بانتظار خصم</h2>
+    <span class="muted small-note">تُحدَّث تلقائياً</span>
+  </div>
+  <div id="waiting-rooms-list" class="rooms-list">
+    {% for r in waiting_rooms %}
+      <div class="room-row">
+        <div>
+          <strong>{{ r['creator_name'] }}</strong>
+          <span class="badge badge-category" dir="ltr">{{ r['room_code'] }}</span>
+          <span class="muted small-note">
+            {% if r['time_seconds'] == 0 %}بدون مؤقت{% else %}{{ (r['time_seconds'] // 60) }} دقيقة{% endif %}
+            {% if r['increment_seconds'] > 0 %} +{{ r['increment_seconds'] }}ث{% endif %}
+          </span>
+        </div>
+        <a href="{{ url_for('chess_room', room_code=r['room_code']) }}" class="btn btn-primary btn-sm">⚔️ دخول للعب</a>
+      </div>
+    {% else %}
+      <p class="muted" id="no-rooms-msg">لا توجد غرف مفتوحة حالياً — أنشئ غرفة وسيظهر اسمك هنا لصديقك!</p>
+    {% endfor %}
+  </div>
+</section>
+
+{% if my_active_rooms %}
+<section class="card">
+  <h2>⚡ مبارياتك الجارية (1 ضد 1)</h2>
+  <div class="rooms-list">
+    {% for r in my_active_rooms %}
+      <div class="room-row">
+        <div>
+          <span class="badge badge-points" dir="ltr">{{ r['room_code'] }}</span>
+          <strong>{{ r['white_name'] or 'بانتظار لاعب' }}</strong>
+          <span class="muted">ضد</span>
+          <strong>{{ r['black_name'] or 'بانتظار لاعب' }}</strong>
+        </div>
+        <a href="{{ url_for('chess_room', room_code=r['room_code']) }}" class="btn btn-outline btn-sm">متابعة المباراة</a>
+      </div>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+  (function () {
+    const colorPref = document.getElementById("bot-color-pref");
+    if (colorPref) {
+      document.querySelectorAll(".bot-play-link").forEach((link) => {
+        link.addEventListener("click", (e) => {
+          const base = link.getAttribute("href").split("?")[0];
+          link.setAttribute("href", `${base}?color=${encodeURIComponent(colorPref.value)}`);
+        });
+      });
+    }
+
+    const listEl = document.getElementById("waiting-rooms-list");
+    if (!listEl) return;
+    function esc(s) {
+      const d = document.createElement("div");
+      d.textContent = s || "";
+      return d.innerHTML;
+    }
+    setInterval(async () => {
+      try {
+        const res = await fetch("/api/chess/rooms");
+        const data = await res.json();
+        const waiting = data.waiting || [];
+        if (waiting.length === 0) {
+          listEl.innerHTML = '<p class="muted">لا توجد غرف مفتوحة حالياً — أنشئ غرفة وسيظهر اسمك هنا لصديقك!</p>';
+          return;
+        }
+        listEl.innerHTML = waiting.map((r) => {
+          const t = r.time_seconds === 0 ? "بدون مؤقت" : `${Math.floor(r.time_seconds / 60)} دقيقة`;
+          const inc = r.increment_seconds > 0 ? ` +${r.increment_seconds}ث` : "";
+          return `
+            <div class="room-row">
+              <div>
+                <strong>${esc(r.creator_name)}</strong>
+                <span class="badge badge-category" dir="ltr">${esc(r.room_code)}</span>
+                <span class="muted small-note">${t}${inc}</span>
+              </div>
+              <a href="/chess/room/${encodeURIComponent(r.room_code)}" class="btn btn-primary btn-sm">⚔️ دخول للعب</a>
+            </div>
+          `;
+        }).join("");
+      } catch (_) {}
+    }, 4000);
+  })();
+</script>
+{% endblock %}

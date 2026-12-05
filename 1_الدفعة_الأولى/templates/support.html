@@ -1,0 +1,211 @@
+{% extends "base.html" %}
+{% block title %}الإعدادات والحساب - لمّة الأبطال{% endblock %}
+
+{% block content %}
+<section class="card chess-hero">
+  <div>
+    <h1>⚙️ الإعدادات والحساب والدعم</h1>
+    <p class="muted">
+      {% if user_info %}
+        إدارة حساباتك المحفوظة على هذا الجهاز، تبديل الحساب أو تسجيل الخروج، وتعديل كلمة المرور والبريد.
+      {% else %}
+        الدخول السريع للحسابات المحفوظة، أو إرسال طلب استعادة كلمة المرور عبر بريدك الإلكتروني.
+      {% endif %}
+    </p>
+  </div>
+  <span class="badge badge-category">📱 جهازك: {{ detected_device }}</span>
+</section>
+
+{% if user_info %}
+<section class="card" style="margin-bottom: 1.25rem;" id="settings-accounts-card">
+  <div class="section-head" style="margin-bottom: 0.75rem;">
+    <div>
+      <h2>👥 الحسابات وتبديل الحساب</h2>
+      <p class="muted small-note">الحسابات التي تسجّل بها تُحفظ تلقائياً على هذا الجهاز ولا يطلب منك إعادة التسجيل.</p>
+    </div>
+    <div class="settings-account-actions">
+      <button type="button" class="btn btn-primary btn-sm" id="toggle-add-account-btn">➕ دخول حساب ثاني</button>
+      <a href="{{ url_for('logout') }}" class="btn btn-danger-outline btn-sm">🚪 تسجيل خروج</a>
+    </div>
+  </div>
+
+  <div class="saved-accounts-list">
+    {% if saved_accounts %}
+      {% for acc in saved_accounts %}
+      <div class="saved-account-row {% if acc['id'] == user_info['id'] %}is-active-acc{% endif %}">
+        {% if acc['id'] == user_info['id'] %}
+          <div class="saved-account-active-pill">
+            <span>👤 <strong>{{ acc['username'] }}</strong></span>
+            <span class="badge badge-ok">✅ نشط الآن • {{ acc['score'] }} نقطة</span>
+          </div>
+        {% else %}
+          <form method="POST" action="{{ url_for('account_switch') }}" style="flex:1; margin:0;">
+            <input type="hidden" name="target_user_id" value="{{ acc['id'] }}">
+            <input type="hidden" name="next" value="/settings">
+            <button type="submit" class="saved-account-switch-btn">
+              <span>👤 <strong>{{ acc['username'] }}</strong></span>
+              <span class="saved-account-meta">{{ acc['score'] }} نقطة • 🔄 تبديل لهذا الحساب</span>
+            </button>
+          </form>
+        {% endif %}
+        <form method="POST" action="{{ url_for('account_forget') }}" style="margin:0;">
+          <input type="hidden" name="target_user_id" value="{{ acc['id'] }}">
+          <input type="hidden" name="next" value="/settings">
+          <button type="submit" class="saved-account-forget-btn" title="إزالة الحساب من هذا الجهاز">✕</button>
+        </form>
+      </div>
+      {% endfor %}
+    {% else %}
+      <div class="saved-account-row is-active-acc">
+        <div class="saved-account-active-pill">
+          <span>👤 <strong>{{ user_info['username'] }}</strong></span>
+          <span class="badge badge-ok">✅ نشط الآن • {{ user_info['score'] }} نقطة</span>
+        </div>
+      </div>
+    {% endif %}
+  </div>
+
+  <div class="hidden" id="add-account-box" style="margin-top: 1rem; padding-top: 1rem; border-top: 1px solid var(--border);">
+    <h3 style="margin-bottom: 0.6rem;">➕ تسجيل دخول في حساب ثاني أو إنشاء حساب جديد</h3>
+    <div style="display:flex; gap:0.5rem; margin-bottom:0.75rem;">
+      <button type="button" class="btn btn-sm btn-primary" id="settings-mode-login" style="flex:1;">🔑 دخول حساب موجود</button>
+      <button type="button" class="btn btn-sm btn-outline" id="settings-mode-reg" style="flex:1;">📝 حساب جديد</button>
+    </div>
+    <form method="POST" action="{{ url_for('login') }}" class="form-stack">
+      <input type="hidden" name="auth_mode" id="settings-auth-mode" value="login">
+      <input type="hidden" name="device_hint" class="device-hint-input" value="">
+      <div class="form-row-2">
+        <div class="form-group">
+          <label for="add-acc-user">اسم اللاعب</label>
+          <input type="text" id="add-acc-user" name="username" required minlength="2" maxlength="30" placeholder="اسم الحساب الثاني">
+        </div>
+        <div class="form-group">
+          <label for="add-acc-pw">كلمة المرور</label>
+          <input type="password" id="add-acc-pw" name="password" required placeholder="كلمة المرور">
+        </div>
+      </div>
+      <div class="form-group hidden" id="settings-reg-email-wrap">
+        <label for="add-acc-email">البريد الإلكتروني (للحساب الجديد)</label>
+        <input type="email" id="add-acc-email" name="email" dir="ltr" placeholder="name@example.com">
+      </div>
+      <button type="submit" class="btn btn-primary" id="settings-add-submit">دخول وحفظ الحساب على الجهاز ⬅</button>
+    </form>
+  </div>
+</section>
+<script>
+  (function () {
+    const toggleBtn = document.getElementById("toggle-add-account-btn");
+    const box = document.getElementById("add-account-box");
+    const modeInput = document.getElementById("settings-auth-mode");
+    const btnLogin = document.getElementById("settings-mode-login");
+    const btnReg = document.getElementById("settings-mode-reg");
+    const emailWrap = document.getElementById("settings-reg-email-wrap");
+    const emailInput = document.getElementById("add-acc-email");
+    const submitBtn = document.getElementById("settings-add-submit");
+    if (toggleBtn && box) {
+      toggleBtn.addEventListener("click", () => {
+        box.classList.toggle("hidden");
+      });
+    }
+    function setAddMode(m) {
+      if (!modeInput) return;
+      modeInput.value = m;
+      const isReg = m === "register";
+      if (emailWrap) emailWrap.classList.toggle("hidden", !isReg);
+      if (emailInput) emailInput.required = isReg;
+      if (btnLogin && btnReg) {
+        btnLogin.className = isReg ? "btn btn-sm btn-outline" : "btn btn-sm btn-primary";
+        btnReg.className = isReg ? "btn btn-sm btn-primary" : "btn btn-sm btn-outline";
+      }
+      if (submitBtn) {
+        submitBtn.textContent = isReg ? "إنشاء وحفظ الحساب على الجهاز ⬅" : "دخول وحفظ الحساب على الجهاز ⬅";
+      }
+    }
+    if (btnLogin) btnLogin.addEventListener("click", () => setAddMode("login"));
+    if (btnReg) btnReg.addEventListener("click", () => setAddMode("register"));
+  })();
+</script>
+<div class="admin-grid">
+  <section class="card">
+    <h2>🔐 تغيير كلمة المرور</h2>
+    <p class="muted small-note">
+      عدد مرات التغيير هذا الشهر: <strong>{{ monthly_used }} / {{ max_monthly }}</strong>
+      {% if monthly_used >= max_monthly %}
+        <span class="badge badge-err">استنفذت كل التغييرات</span>
+      {% else %}
+        <span class="badge badge-ok">متبقي {{ max_monthly - monthly_used }}</span>
+      {% endif %}
+    </p>
+    <form method="POST" action="{{ url_for('support_page') }}" class="form-stack">
+      <input type="hidden" name="action" value="change_password">
+      <input type="hidden" name="device_hint" class="device-hint-input" value="">
+      <div class="form-group">
+        <label for="cur-pw">كلمة المرور الحالية</label>
+        <input type="password" id="cur-pw" name="current_password" required placeholder="أدخل كلمة المرور الحالية">
+      </div>
+      <div class="form-group">
+        <label for="new-pw">كلمة المرور الجديدة</label>
+        <input type="password" id="new-pw" name="new_password" required minlength="4" placeholder="4 أحرف فأكثر">
+      </div>
+      <div class="form-group">
+        <label for="conf-pw">تأكيد كلمة المرور الجديدة</label>
+        <input type="password" id="conf-pw" name="confirm_password" required minlength="4" placeholder="أعد إدخال كلمة المرور">
+      </div>
+      <button type="submit" class="btn btn-primary btn-block" {% if monthly_used >= max_monthly %}disabled{% endif %}>
+        {% if monthly_used >= max_monthly %}استنفذت كل التغييرات{% else %}تحديث كلمة المرور 🔄{% endif %}
+      </button>
+    </form>
+  </section>
+
+  <section class="card">
+    <h2>📧 البريد الإلكتروني والدعم الفني</h2>
+    <form method="POST" action="{{ url_for('support_page') }}" class="form-stack">
+      <input type="hidden" name="action" value="update_email">
+      <div class="form-group">
+        <label for="sup-email">بريدك الإلكتروني</label>
+        <input type="email" id="sup-email" name="email" value="{{ user_info['email'] or '' }}" placeholder="name@example.com" dir="ltr" required>
+      </div>
+      <button type="submit" class="btn btn-outline btn-block">💾 حفظ البريد الإلكتروني</button>
+    </form>
+
+    <hr class="divider">
+
+    <form method="POST" action="{{ url_for('support_page') }}" class="form-stack">
+      <input type="hidden" name="action" value="support_ticket">
+      <input type="hidden" name="device_hint" class="device-hint-input" value="">
+      <div class="form-group">
+        <label for="sup-msg">مراسلة المشرف</label>
+        <textarea id="sup-msg" name="message" rows="3" placeholder="اكتب رسالتك أو مشكلتك للمشرف..." required></textarea>
+      </div>
+      <button type="submit" class="btn btn-primary btn-block">📨 إرسال إلى الدعم</button>
+    </form>
+  </section>
+</div>
+{% else %}
+<section class="auth-layout">
+  <div class="card auth-card">
+    <h2>🔑 نسيت كلمة المرور؟</h2>
+    <p class="muted small-note">أدخل اسم اللاعب وبريدك الإلكتروني ليقوم المشرف بإرسال رابط تغيير كلمة المرور لك (بحد أقصى 3 مرات شهرياً).</p>
+    <form method="POST" action="{{ url_for('support_page') }}" class="form-stack">
+      <input type="hidden" name="device_hint" class="device-hint-input" value="">
+      <div class="form-group">
+        <label for="forgot-user">اسم اللاعب</label>
+        <input type="text" id="forgot-user" name="username" placeholder="اسم حسابك في التطبيق" required>
+      </div>
+      <div class="form-group">
+        <label for="forgot-email">البريد الإلكتروني المسجل</label>
+        <input type="email" id="forgot-email" name="email" placeholder="name@example.com" dir="ltr">
+      </div>
+      <div class="form-group">
+        <label for="forgot-msg">ملاحظة إضافية (اختياري)</label>
+        <input type="text" id="forgot-msg" name="message" placeholder="مثال: نسيت كلمة المرور وأريد استعادتها">
+      </div>
+      <button type="submit" class="btn btn-primary btn-lg btn-block">📩 إرسال طلب للدعم</button>
+    </form>
+    <div style="margin-top: 1rem;">
+      <a href="{{ url_for('login') }}" class="btn btn-outline btn-block">⬅ العودة لتسجيل الدخول</a>
+    </div>
+  </div>
+</section>
+{% endif %}
+{% endblock %}

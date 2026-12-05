@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block title %}هوكي الطاولة - غرفة {{ room_code }}{% endblock %}
+
+{% block content %}
+{% include "games/_room_header.html" %}
+
+<section class="card hockey-card">
+  <div class="hockey-hud">
+    <div class="hk-score-duo" aria-label="نتيجة الهوكي">
+      <span class="hk-score-num blue" id="hk-s1">0</span>
+      <span class="hk-score-sep">:</span>
+      <span class="hk-score-num red" id="hk-s2">0</span>
+    </div>
+    <div class="hockey-mode-switch">
+      {% set hk_diff = initial_data.get('state', {}).get('bot_difficulty', 'medium') %}
+      <button type="button" class="btn btn-sm btn-outline active-hk-mode" id="hk-mode-lan">👥 مع صديق</button>
+      <button type="button" class="btn btn-sm btn-outline" id="hk-mode-bot">🤖 ضد البوت</button>
+      <select id="hk-bot-diff" class="input-sm">
+        <option value="easy" {% if hk_diff == 'easy' %}selected{% endif %}>🟢 سهل</option>
+        <option value="medium" {% if hk_diff == 'medium' %}selected{% endif %}>🟡 متوسط</option>
+        <option value="hard" {% if hk_diff == 'hard' %}selected{% endif %}>🔴 صعب</option>
+      </select>
+      <button type="button" class="btn btn-sm btn-outline" id="hk-mode-local">👥 لاعبين نفس الشاشة</button>
+      <button type="button" class="btn btn-sm btn-primary" id="hk-reset-btn">🔄 إعادة</button>
+    </div>
+  </div>
+
+  <div class="hockey-status" id="hk-status">اضغط «▶ ابدأ اللعب» داخل الطاولة للبدء — أول من يصل إلى 7 أهداف يفوز!</div>
+
+  {% if is_ziad_owner %}
+  <div class="priv-power-bar" id="hk-priv-bar">
+    <span class="priv-power-title">👑 قدرات الهوكي:</span>
+    <button type="button" class="priv-power-btn" id="priv-hk-giant-btn">🛡️ مضرب عملاق</button>
+    <button type="button" class="priv-power-btn" id="priv-hk-rocket-btn">🚀 ضربة صاروخية</button>
+    <button type="button" class="priv-power-btn" id="priv-hk-freeze-btn">❄️ تجميد البوت</button>
+  </div>
+  {% endif %}
+
+  <div class="hockey-canvas-wrap">
+    <canvas id="hockey-canvas" width="800" height="440"></canvas>
+    <div class="hk-start-overlay" id="hk-start-overlay">
+      <button type="button" id="hk-table-start-btn" class="btn btn-primary btn-lg hk-start-btn">▶ ابدأ اللعب</button>
+    </div>
+  </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  window.ARCADE_INIT = {{ initial_data | tojson }};
+</script>
+<script src="{{ url_for('static', filename='js/games/hockey.js', v=asset_ver) }}"></script>
+{% endblock %}

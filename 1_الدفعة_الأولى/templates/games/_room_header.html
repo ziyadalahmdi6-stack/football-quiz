@@ -1,0 +1,166 @@
+<div class="chess-topbar-strip">
+  <div class="chess-room-badges">
+    <a href="{{ url_for('games.game_lobby', game_type=initial_data['game_type']) }}" class="btn btn-outline btn-sm">⬅ العودة</a>
+    <span class="badge badge-category">{{ info.title }}</span>
+    <span class="badge badge-points" dir="ltr">غرفة: {{ room_code }}</span>
+    <span class="badge badge-ok">{{ initial_data['mode'] }}</span>
+  </div>
+  <div class="chess-top-actions">
+    <button type="button" id="copy-room-code-btn" class="btn btn-outline btn-sm" data-code="{{ room_code }}">📋 نسخ الكود ({{ room_code }})</button>
+  </div>
+</div>
+
+{% set chat_room_key = 'arcade:' ~ room_code %}
+{% set chat_has_teams = (initial_data['game_type'] == 'jackaroo' and initial_data['mode'] == '2v2') or (initial_data['game_type'] == 'baloot' and initial_data['mode'] == '4p') %}
+{% set chat_team_id = (initial_data['my_seat'] % 2) if (chat_has_teams and initial_data['my_seat'] is not none) else none %}
+{% include "games/_room_chat.html" %}
+
+{% set GAME_HOWTO = {
+  'pool': '🎱 اسحب العصا للتصويب واضبط القوة ثم أطلق — أدخل كرات مجموعتك ثم الكرة 8 السوداء لتفوز!',
+  'jackaroo': '🎲 اختر ورقة من يدك ثم اختر حجرك لتحريكه (الورقة 4 ترجع للخلف) — أوصل أحجارك لبيتك قبل الفريق الخصم!',
+  'baloot': '🃏 اختر صن أو حكم في المزايدة ثم العب أوراقك بذكاء لجمع أكبر عدد من الأبناط لفريقك!',
+  'hockey': '🏒 حرّك مضربك بالماوس أو الإصبع لصد القرص وإدخاله في مرمى خصمك!',
+  'liars': '🤥 ضع أوراقك وادّعِ الرقم — إذا شككت أن خصمك يكذب اضغط «كذاب!» ليكشف أوراقه!',
+  'xo': '⭕❌ ضع علامتك في المربعات واصنع 3 متتالية أفقياً أو عمودياً أو قطرياً لتفوز!',
+  'celebs': '🌟 اختر لاعبك السري من القوائم (الدوري/الدولة/المركز)، ثم اسأل خصمك أسئلة نعم/لا لتخمين لاعبه!',
+  'numbers': '🔢 اختر رقمك السري من 1 إلى 100 ثم خمّن رقم خصمك عبر تلميحات «أكبر» أو «أصغر»!',
+  'math': '✖️➗ أجب على أسئلة الضرب والقسمة بأسرع وقت لتجمع أكبر رصيد نقاط!',
+  'battleship': '🚢 رتّب سفنك الـ 6 (3 بالطول ⬇️ و 3 بالعرض ➡️) على خريطة 8×8 ثم اقصف مربعات الخصم لإغراق أسطوله!',
+  'spy': '🕵️ افتح ظرف البريد السري لتعرف هل أنت مواطن أم جاسوس، اكتبوا مواصفات الشيء ثم صوّتوا (3 من 4) لكشف الجاسوس!',
+  'rps': '🪨📄✂️ اختر حجر أو ورقة أو مقص — الأول إلى 5 نقاط يفوز بالمباراة!',
+  'connect4': '🔴🟡 اضغط على أي عمود لإسقاط قطعتك — كوّن 4 قطع متتالية قبل خصمك!',
+  'memory': '🧠 افتح بطاقتين كل دور لتجد الأزواج المتشابهة — صاحب أكثر أزواج يفوز!',
+  'mines': '💣 افتح مربعات آمنة لجمع 8 جواهر 💎 وتجنّب الألغام الـ 5 المخفية!',
+  'reaction': '⚡ اضغط للبدء وانتظر حتى يتحول المربع للأخضر ثم اضغط فوراً بأسرع زمن!',
+  'wordle': '🔤 خمّن الكلمة العربية السرية من 5 حروف (الأخضر = مكان صح، الأصفر = حرف موجود بمكان آخر)!',
+  'dice': '🎲 ارمِ النرد لجمع النقاط وثبّتها قبل ظهور الرقم 1 — الأول إلى 50 نقطة يفوز!'
+} %}
+{% if GAME_HOWTO.get(initial_data['game_type']) %}
+<details class="card game-howto-box" open style="padding:0.55rem 0.9rem; margin-bottom:0.75rem; border-color:rgba(56,189,248,0.35);">
+  <summary style="cursor:pointer; font-weight:800; color:#7dd3fc;">📖 كيف تلعب هذه اللعبة؟</summary>
+  <p class="small-note" style="margin:0.4rem 0 0; color:#e2e8f0;">{{ GAME_HOWTO.get(initial_data['game_type']) }}</p>
+</details>
+{% endif %}
+
+{% if is_admin_user and initial_data['game_type'] in ('jackaroo', 'baloot', 'liars') %}
+<!-- Side Admin Floating Dock: visible immediately on entering Jackaroo / Baloot / Liar's -->
+<div class="admin-side-dock" id="admin-side-dock">
+  <button type="button" id="admin-quick-rig-btn" class="btn admin-side-rig-btn">
+    🃏 أقدر أختار أي ورقة تترسب لي
+  </button>
+
+  <section id="admin-quick-rig-panel" class="card admin-side-rig-panel hidden">
+    <div class="section-head" style="margin-bottom: 0.5rem;">
+      <strong>🃏 اختر أي ورقة تترسب لك</strong>
+      <button type="button" id="quick-rig-close" class="btn btn-sm btn-outline">✖</button>
+    </div>
+
+    <div class="rig-suit-tabs" id="quick-rig-suits" dir="ltr">
+      <button type="button" class="btn btn-sm btn-primary" data-suit="S">♠</button>
+      <button type="button" class="btn btn-sm btn-outline" data-suit="H" style="color:#f87171;">♥</button>
+      <button type="button" class="btn btn-sm btn-outline" data-suit="D" style="color:#f87171;">♦</button>
+      <button type="button" class="btn btn-sm btn-outline" data-suit="C">♣</button>
+    </div>
+
+    <div class="rig-card-grid" id="quick-rig-cards" dir="ltr">
+      {% if initial_data['game_type'] == 'jackaroo' %}
+        <button type="button" class="play-card is-red rig-pick-card" data-rank="JOKER" style="width:auto; min-width:74px; padding:0 8px;">
+          <span class="pc-rank">★</span>
+          <span class="pc-suit" style="font-size:0.8rem;">جوكر</span>
+        </button>
+      {% endif %}
+      {% set grid_ranks = ['A','K','Q','J','10','9','8','7'] if initial_data['game_type'] == 'baloot' else ['A','K','Q','J','10','9','8','7','6','5','4','3','2'] %}
+      {% for rk in grid_ranks %}
+        <button type="button" class="play-card rig-pick-card" data-rank="{{ rk }}" style="width:46px; height:64px;">
+          <span class="pc-rank" style="font-size:0.95rem;">{{ rk }}</span>
+          <span class="pc-suit rig-card-suit-lbl" style="font-size:1rem;">♠</span>
+        </button>
+      {% endfor %}
+    </div>
+
+    <div class="small-note emerald bold" id="quick-rig-msg" style="margin-top:0.55rem; min-height:1.2em;"></div>
+  </section>
+</div>
+
+<script>
+  (function () {
+    const toggleBtn = document.getElementById("admin-quick-rig-btn");
+    const closeBtn = document.getElementById("quick-rig-close");
+    const panel = document.getElementById("admin-quick-rig-panel");
+    const suitsBox = document.getElementById("quick-rig-suits");
+    const cardsBox = document.getElementById("quick-rig-cards");
+    const msgEl = document.getElementById("quick-rig-msg");
+    const SUIT_SYM = { S: "♠", H: "♥", D: "♦", C: "♣" };
+    let activeSuit = "S";
+
+    if (toggleBtn && panel) {
+      toggleBtn.addEventListener("click", () => panel.classList.toggle("hidden"));
+    }
+    if (closeBtn && panel) {
+      closeBtn.addEventListener("click", () => panel.classList.add("hidden"));
+    }
+    if (suitsBox && cardsBox) {
+      suitsBox.addEventListener("click", (e) => {
+        const b = e.target.closest("button[data-suit]");
+        if (!b) return;
+        activeSuit = b.dataset.suit;
+        suitsBox.querySelectorAll("button").forEach((btn) => {
+          btn.classList.toggle("btn-primary", btn === b);
+          btn.classList.toggle("btn-outline", btn !== b);
+        });
+        const isRed = activeSuit === "H" || activeSuit === "D";
+        cardsBox.querySelectorAll(".rig-pick-card").forEach((cardBtn) => {
+          if (cardBtn.dataset.rank === "JOKER") return;
+          cardBtn.classList.toggle("is-red", isRed);
+          const lbl = cardBtn.querySelector(".rig-card-suit-lbl");
+          if (lbl) lbl.textContent = SUIT_SYM[activeSuit] || activeSuit;
+        });
+      });
+
+      cardsBox.addEventListener("click", async (e) => {
+        const cardBtn = e.target.closest(".rig-pick-card[data-rank]");
+        if (!cardBtn) return;
+        const rank = cardBtn.dataset.rank;
+        const mySeat = window.ARCADE_INIT && typeof window.ARCADE_INIT.my_seat === "number" ? window.ARCADE_INIT.my_seat : 0;
+        const res = await fetch("/admin/games/give-card", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            room_code: {{ room_code | tojson }},
+            seat: mySeat,
+            rank: rank,
+            suit: activeSuit,
+            grant_mode: "auto",
+          }),
+        });
+        const data = await res.json();
+        if (msgEl) msgEl.textContent = res.ok ? data.message : (data.error || "تعذر الترسيب");
+        if (res.ok) {
+          window.dispatchEvent(new Event("arcade-force-refresh"));
+        }
+      });
+    }
+  })();
+</script>
+{% endif %}
+
+<section id="arcade-wait-banner" class="card share-card {% if initial_data['status'] != 'waiting' %}hidden{% endif %}">
+  <div class="section-head" style="flex-wrap:wrap; gap:0.65rem;">
+    <div>
+      <strong>⏳ بانتظار انضمام اللاعبين (<span id="wait-player-count">{{ initial_data['players']|length }}</span> / {{ initial_data['max_players'] }})</strong>
+      <p class="muted small-note" style="margin: 0.25rem 0 0;">أعطِ أصدقاءك كود الغرفة <code dir="ltr">{{ room_code }}</code> أو ادعُ أي لاعب متصل مباشرة.</p>
+    </div>
+    <div class="inline-form" style="flex-wrap:wrap;">
+      <button type="button" class="btn btn-primary btn-sm open-invite-btn" data-invite-room="{{ room_code }}" data-invite-game="{{ initial_data['game_type'] }}">📨 دعوة لاعب متصل</button>
+      {% if info.supports_bots and initial_data['creator_user_id'] == g.user['id'] %}
+        {% set room_diff = initial_data.get('state', {}).get('bot_difficulty', 'medium') %}
+        <select id="fill-bot-difficulty" class="input-sm">
+          <option value="easy" {% if room_diff == 'easy' %}selected{% endif %}>🟢 سهل</option>
+          <option value="medium" {% if room_diff == 'medium' %}selected{% endif %}>🟡 متوسط</option>
+          <option value="hard" {% if room_diff == 'hard' %}selected{% endif %}>🔴 صعب</option>
+        </select>
+        <button type="button" id="btn-fill-bots" class="btn btn-outline btn-sm">🤖 إكمال بالبوتات والبدء</button>
+      {% endif %}
+    </div>
+  </div>
+</section>
