@@ -2163,6 +2163,7 @@ def admin_dashboard():
     ).fetchall()
     review_summary = get_app_review_summary(db)
 
+    web_share_url = (os.environ.get("PUBLIC_WEB_URL") or request.url_root or lan_urls[0]).rstrip("/")
     return render_template(
         "admin.html",
         players=players,
@@ -2170,7 +2171,7 @@ def admin_dashboard():
         support_list=support_list,
         total_q=total_q,
         allow_self_register=allow_self_register,
-        share_url=lan_urls[0],
+        share_url=web_share_url,
         all_lan_urls=lan_urls,
         port=port,
         builtin_flags=BUILTIN_FLAGS,

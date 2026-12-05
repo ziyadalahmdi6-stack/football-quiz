@@ -144,23 +144,15 @@
         </button>
       </section>
 
-      <!-- LAN Share Card -->
+      <!-- Web Share Card -->
       <section class="card share-card" style="margin-top: 1.15rem;">
         <div class="share-info">
-          <h2>📡 رابط الدعوة للأصدقاء عبر الشبكة المحلية (المنفذ {{ port }})</h2>
-          <p class="muted">أرسل هذا الرابط لأصدقائك المتصلين معك على نفس شبكة الواي فاي ليدخلوا ويلعبوا مباشرة:</p>
+          <h2>🌐 رابط دعوة للأصدقاء عبر الويب</h2>
+          <p class="muted">أرسل هذا الرابط لأصدقائك في أي مكان ليدخلوا ويلعبوا معك مباشرة عبر الويب:</p>
           <div class="share-url-row">
             <input type="text" id="share-url-input" value="{{ share_url }}" readonly dir="ltr">
             <button type="button" class="btn btn-primary" id="copy-share-btn">📋 نسخ الرابط</button>
           </div>
-          {% if all_lan_urls|length > 1 %}
-            <p class="muted small-note">
-              روابط شبكة أخرى متاحة على جهازك:
-              {% for u in all_lan_urls %}
-                <code dir="ltr">{{ u }}</code>{% if not loop.last %} | {% endif %}
-              {% endfor %}
-            </p>
-          {% endif %}
         </div>
       </section>
 

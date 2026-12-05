@@ -2375,6 +2375,11 @@ SPY_BLUFF_CLUES = [
     "شكله مميز والكل يعرف اسمه من أول نظرة",
     "صعب نستغني عنه في أوقات معينة",
     "له مواصفات واضحة بس ما أبغى أحرق عليكم!",
+    "أغلب الناس تعاملوا معه ولو مرة واحدة على الأقل",
+    "مرتبط بحياتنا اليومية بشكل أو بآخر",
+    "ممكن تتكلم عنه مع أصحابك بسهولة والكل يفهمك",
+    "له وقت أو مكان معين يكون فيه الأهم",
+    "وجوده يفرق كثير وما يمر يوم بدون ما نسمع عنه",
 ]
 
 
@@ -2494,9 +2499,13 @@ def spy_apply_action(state, seat, action, players, is_privileged=False):
     if act == "send_clue":
         if phase != "discuss":
             return state, "كتابة المواصفات متاحة أثناء مرحلة النقاش فقط."
-        text = str(action.get("text") or "").strip()[:140]
+        text = " ".join(str(action.get("text") or "").split())[:140]
         if not text:
             return state, "اكتب وصفاً أو رسالة قبل الإرسال."
+        norm_new = text.lower()
+        used_clues = {" ".join(str(c.get("text") or "").split()).lower() for c in state.get("clues") or []}
+        if norm_new in used_clues:
+            return state, "🚫 ممنوع تكرار الكلام! اكتب وصفاً جديداً لم يُذكر من قبل."
         state["clues"].append({"seat": seat, "actor": pname, "text": text})
         state["clues"] = state["clues"][-60:]
         state["last_event"] = f"💬 {pname}: «{text}»"
@@ -2562,16 +2571,23 @@ def spy_bot_step(state, players, difficulty="medium"):
         return state
 
     if phase == "discuss":
-        # Have one bot post a trait clue (or vague bluff if that bot is spy) if fewer than 2 clues per bot
+        # Have one bot post a UNIQUE trait clue (or unique vague bluff if that bot is spy) — never repeat any clue!
         acted = False
         clue_counts = {b: sum(1 for c in state["clues"] if c.get("seat") == b) for b in bot_seats}
+        used_clues = {" ".join(str(c.get("text") or "").split()).lower() for c in state.get("clues") or []}
         for b in bot_seats:
             if clue_counts.get(b, 0) < 1:
                 bname = players[b]["username"]
                 if b == state["spy_seat"]:
-                    msg = random.choice(SPY_BLUFF_CLUES)
+                    pool = [m for m in SPY_BLUFF_CLUES if " ".join(m.split()).lower() not in used_clues]
                 else:
-                    msg = random.choice(state.get("traits") or ["شيء معروف"])
+                    pool = [m for m in (state.get("traits") or []) if " ".join(m.split()).lower() not in used_clues]
+                    if not pool:
+                        pool = [m for m in SPY_BLUFF_CLUES if " ".join(m.split()).lower() not in used_clues]
+                if not pool:
+                    msg = f"أعرف الشيء السري جيداً يا شباب! ({b + 1})"
+                else:
+                    msg = random.choice(pool)
                 state["clues"].append({"seat": b, "actor": bname, "text": msg})
                 state["last_event"] = f"💬 {bname}: «{msg}»"
                 acted = True
