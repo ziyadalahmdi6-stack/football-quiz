@@ -18,7 +18,7 @@
   let isBusy = false;
   let lastRenderKey = "";
   let defuseMode = false;
-  const RPS_EMOJI = { rock: "✊", paper: "✋", scissors: "✌️" };
+  const RPS_EMOJI = { rock: "🪨", paper: "📄", scissors: "✂️" };
   const RPS_NAME = { rock: "حجر", paper: "ورقة", scissors: "مقص" };
 
   if (copyBtn) {
@@ -155,27 +155,61 @@
 
     if (gt === "rps") {
       const lr = st.last_round;
-      const cinemaHtml = lr ? `
-        <div class="rps-cinema-stage" key="${lr.seq}">
-          <div class="rps-fighter ${lr.winner === 0 ? "is-win" : (lr.winner === 1 ? "is-lose" : "")}">
-            <div class="rps-f-ico">${RPS_EMOJI[lr.p0] || "❓"}</div>
-            <div class="rps-f-name">${esc(lr.p0_name)}</div>
-            <div class="badge badge-category">${RPS_NAME[lr.p0] || ""}</div>
+      let cinemaHtml = "";
+      if (lr) {
+        const p0 = lr.p0, p1 = lr.p1, w = lr.winner;
+        const winMove = w === 0 ? p0 : (w === 1 ? p1 : null);
+        const loseMove = w === 0 ? p1 : (w === 1 ? p0 : null);
+        let battleClass = "rps-battle-draw";
+        if (winMove === "scissors" && loseMove === "paper") battleClass = "rps-battle-cut";
+        else if (winMove === "rock" && loseMove === "scissors") battleClass = "rps-battle-smash";
+        else if (winMove === "paper" && loseMove === "rock") battleClass = "rps-battle-wrap";
+        const dirClass = w === 0 ? "win-left" : (w === 1 ? "win-right" : "win-draw");
+
+        const renderFighterIcon = (move, isLoser) => {
+          const ico = RPS_EMOJI[move] || "❓";
+          if (isLoser && battleClass === "rps-battle-cut") {
+            return `<div class="rps-f-ico rps-split-wrap">
+              <span class="rps-half rps-half-l">${ico}</span>
+              <span class="rps-half rps-half-r">${ico}</span>
+              <span class="rps-slash-line"></span>
+            </div>`;
+          }
+          if (isLoser && battleClass === "rps-battle-smash") {
+            return `<div class="rps-f-ico rps-shatter-wrap">
+              <span class="rps-shard rps-shard-1">${ico}</span>
+              <span class="rps-shard rps-shard-2">${ico}</span>
+              <span class="rps-impact-boom">💥</span>
+            </div>`;
+          }
+          if (isLoser && battleClass === "rps-battle-wrap") {
+            return `<div class="rps-f-ico rps-crushed-rock">${ico}</div>`;
+          }
+          return `<div class="rps-f-ico">${ico}</div>`;
+        };
+
+        cinemaHtml = `
+          <div class="rps-cinema-stage ${battleClass} ${dirClass}" data-seq="${lr.seq || 0}">
+            <div class="rps-fighter rps-side-left ${w === 0 ? "is-win" : (w === 1 ? "is-lose" : "is-draw")}">
+              ${renderFighterIcon(p0, w === 1)}
+              <div class="rps-f-name">${esc(lr.p0_name)}</div>
+              <div class="badge badge-category">${RPS_NAME[p0] || ""}</div>
+            </div>
+            <div class="rps-vs-clash">${w === null || w === undefined ? "⚡" : "💥"}</div>
+            <div class="rps-fighter rps-side-right ${w === 1 ? "is-win" : (w === 0 ? "is-lose" : "is-draw")}">
+              ${renderFighterIcon(p1, w === 0)}
+              <div class="rps-f-name">${esc(lr.p1_name)}</div>
+              <div class="badge badge-category">${RPS_NAME[p1] || ""}</div>
+            </div>
           </div>
-          <div class="rps-vs-clash">⚔️</div>
-          <div class="rps-fighter ${lr.winner === 1 ? "is-win" : (lr.winner === 0 ? "is-lose" : "")}">
-            <div class="rps-f-ico">${RPS_EMOJI[lr.p1] || "❓"}</div>
-            <div class="rps-f-name">${esc(lr.p1_name)}</div>
-            <div class="badge badge-category">${RPS_NAME[lr.p1] || ""}</div>
-          </div>
-        </div>
-        <div class="rps-scene-caption">${esc(lr.scene || "")}</div>` : "";
+          <div class="rps-scene-caption">${esc(lr.scene || "")}</div>`;
+      }
       stageEl.innerHTML = `
         ${cinemaHtml}
         <div class="mg-rps-grid">
-          <button type="button" class="mg-big-btn ${st.my_pick === "rock" ? "is-picked" : ""}" data-act="pick" data-val="rock" ${finished ? "disabled" : ""}>✊<span>حجر</span></button>
-          <button type="button" class="mg-big-btn ${st.my_pick === "paper" ? "is-picked" : ""}" data-act="pick" data-val="paper" ${finished ? "disabled" : ""}>✋<span>ورقة</span></button>
-          <button type="button" class="mg-big-btn ${st.my_pick === "scissors" ? "is-picked" : ""}" data-act="pick" data-val="scissors" ${finished ? "disabled" : ""}>✌️<span>مقص</span></button>
+          <button type="button" class="mg-big-btn ${st.my_pick === "rock" ? "is-picked" : ""}" data-act="pick" data-val="rock" ${finished ? "disabled" : ""}>🪨<span>حجر</span></button>
+          <button type="button" class="mg-big-btn ${st.my_pick === "paper" ? "is-picked" : ""}" data-act="pick" data-val="paper" ${finished ? "disabled" : ""}>📄<span>ورقة</span></button>
+          <button type="button" class="mg-big-btn ${st.my_pick === "scissors" ? "is-picked" : ""}" data-act="pick" data-val="scissors" ${finished ? "disabled" : ""}>✂️<span>مقص</span></button>
         </div>`;
     } else if (gt === "connect4") {
       const myTurn = !finished && st.turn_seat === room.my_seat;
@@ -188,19 +222,34 @@
       const myTurn = !finished && st.turn_seat === room.my_seat;
       const deck = st.visible_deck || Array(16).fill(null);
       const matched = st.matched || [];
-      stageEl.innerHTML = `
-        ${myTurn ? '<div class="turn-now-pill">⚡ دورك الآن!</div>' : ""}
-        <div class="mg-mem-grid" dir="ltr">${deck.map((emo, i) => {
-          const isOpen = !!emo;
-          return `
-          <button type="button" class="mg-mem-card ${isOpen ? "is-flipped" : ""} ${matched[i] ? "is-done" : ""}" data-act="flip" data-idx="${i}" ${(!myTurn || matched[i]) ? "disabled" : ""}>
-            <span class="mg-mem-inner">
-              <span class="mg-mem-front">❓</span>
-              <span class="mg-mem-back">${emo || ""}</span>
-            </span>
-          </button>`;
-        }).join("")}
-        </div>`;
+      let gridEl = stageEl.querySelector(".mg-mem-grid");
+      let turnEl = stageEl.querySelector(".turn-now-pill");
+      if (!gridEl) {
+        stageEl.innerHTML = `
+          <div class="turn-now-pill ${myTurn ? "" : "hidden"}">⚡ دورك الآن!</div>
+          <div class="mg-mem-grid" dir="ltr">${deck.map((_, i) => `
+            <button type="button" class="mg-mem-card" data-act="flip" data-idx="${i}">
+              <span class="mg-mem-inner">
+                <span class="mg-mem-front">❓</span>
+                <span class="mg-mem-back"></span>
+              </span>
+            </button>`).join("")}
+          </div>`;
+        gridEl = stageEl.querySelector(".mg-mem-grid");
+        turnEl = stageEl.querySelector(".turn-now-pill");
+      }
+      if (turnEl) turnEl.classList.toggle("hidden", !myTurn);
+      const cards = gridEl.querySelectorAll(".mg-mem-card");
+      cards.forEach((btn, i) => {
+        const emo = deck[i];
+        const isOpen = !!emo;
+        const isDone = !!matched[i];
+        btn.classList.toggle("is-flipped", isOpen);
+        btn.classList.toggle("is-done", isDone);
+        btn.disabled = !myTurn || isDone;
+        const back = btn.querySelector(".mg-mem-back");
+        if (back && emo) back.textContent = emo;
+      });
     } else if (gt === "mines") {
       const myTurn = !finished && st.turn_seat === room.my_seat;
       const opened = st.opened || Array(64).fill(false);
