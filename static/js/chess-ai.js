@@ -462,7 +462,10 @@
     const aiColor = engine.turn;
     const oppColor = aiColor === "w" ? "b" : "w";
     const startTime = performance.now();
-    const deadline = startTime + Math.min(profile.timeBudgetMs || 150, 2000);
+    const isStrong = (profile.elo || 0) >= 1500;
+    const targetDepth = isStrong ? Math.max(profile.depth || 3, 4) : (profile.depth || 2);
+    const budget = isStrong ? Math.max(profile.timeBudgetMs || 1200, 1400) : Math.min(profile.timeBudgetMs || 250, 900);
+    const deadline = startTime + Math.min(budget, 2200);
     let timedOut = false;
 
     function applyFast(sim, move) {
@@ -605,7 +608,7 @@
     let bestMove = orderedRoot[0];
 
     // Iterative deepening up to target depth within time budget
-    for (let d = 1; d <= profile.depth; d++) {
+    for (let d = 1; d <= targetDepth; d++) {
       let iterBest = orderedRoot[0];
       let iterScore = -Infinity;
       let alpha = -Infinity;

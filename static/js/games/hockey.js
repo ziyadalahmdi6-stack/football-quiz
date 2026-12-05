@@ -144,13 +144,14 @@
       localState.puck.vy = 0;
       localState.paddles[0] = { x: 110, y: H / 2, vx: 0, vy: 0 };
       localState.paddles[1] = { x: W - 110, y: H / 2, vx: 0, vy: 0 };
-      startCountdownUntil = performance.now() + 3000;
-      pendingStartLaunch = true;
+      startCountdownUntil = 0;
+      pendingStartLaunch = false;
       goBannerUntil = 0;
-      lastSpokenCount = 3;
-      playCountdownTone(3);
+      lastSpokenCount = 0;
+      localState.puck.vx = (Math.random() < 0.5 ? 1 : -1) * 320;
+      localState.puck.vy = (Math.random() - 0.5) * 180;
       if (statusEl) {
-        statusEl.textContent = "⏳ استعد للانطلاق: 3...";
+        statusEl.textContent = "🏒 بدأت المباراة — انطلق!";
       }
     });
   }

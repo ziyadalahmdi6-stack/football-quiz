@@ -10,6 +10,8 @@
   const pickStatusRow = document.getElementById("cl-pick-status-row");
   const pickSection = document.getElementById("cl-pick-section");
   const pickLeagueInput = document.getElementById("cl-pick-league");
+  const pickCountrySel = document.getElementById("cl-pick-country");
+  const pickPositionSel = document.getElementById("cl-pick-position");
   const pickLeagueChips = document.getElementById("cl-pick-league-chips");
   const pickSearch = document.getElementById("cl-pick-search");
   const pickResults = document.getElementById("cl-pick-results");
@@ -154,9 +156,11 @@
     return "";
   }
 
-  function filterRoster(query, leagueQuery, limit) {
+  function filterRoster(query, leagueQuery, limit, countryQuery, posQuery) {
     const q = normAr(query);
     const lq = normAr(leagueQuery);
+    const cq = normAr(countryQuery);
+    const pq = normAr(posQuery);
     const canonLeague = resolveLeagueQuery(leagueQuery);
     let list = roster;
     if (lq) {
@@ -165,14 +169,20 @@
         return normAr(p.league).includes(lq);
       });
     }
+    if (cq) {
+      list = list.filter((p) => normAr(p.country) === cq);
+    }
+    if (pq) {
+      list = list.filter((p) => normAr(p.position) === pq);
+    }
     if (q) {
       list = list.filter((p) => {
         const hay = normAr(`${p.name} ${p.aliases} ${p.club} ${p.league} ${p.country} ${p.position}`);
         return hay.includes(q);
       });
     }
-    const maxItems = limit || (lq && !q ? 40 : 18);
-    if (!q && !lq) return list.slice(0, 12);
+    const maxItems = limit || ((lq || cq || pq) && !q ? 40 : 18);
+    if (!q && !lq && !cq && !pq) return list.slice(0, 12);
     return list.slice(0, maxItems);
   }
 
@@ -215,16 +225,36 @@
     });
   }
 
+  // Populate League, Country, and Position dropdowns automatically from roster
+  const uniqueLeagues = [...new Set(roster.map((p) => p.league).filter(Boolean))];
+  const uniqueCountries = [...new Set(roster.map((p) => p.country).filter(Boolean))];
+  const uniquePositions = [...new Set(roster.map((p) => p.position).filter(Boolean))];
+  if (pickLeagueInput && pickLeagueInput.tagName === "SELECT") {
+    pickLeagueInput.innerHTML = `<option value="">🏆 كل الدوريات (${uniqueLeagues.length})</option>` +
+      uniqueLeagues.map((v) => `<option value="${escHtml(v)}">${escHtml(v)}</option>`).join("");
+    pickLeagueInput.addEventListener("change", () => renderSearchLists());
+  }
+  if (pickCountrySel) {
+    pickCountrySel.innerHTML = `<option value="">🌍 كل الدول (${uniqueCountries.length})</option>` +
+      uniqueCountries.map((v) => `<option value="${escHtml(v)}">${escHtml(v)}</option>`).join("");
+    pickCountrySel.addEventListener("change", () => renderSearchLists());
+  }
+  if (pickPositionSel) {
+    pickPositionSel.innerHTML = `<option value="">📍 كل المراكز (${uniquePositions.length})</option>` +
+      uniquePositions.map((v) => `<option value="${escHtml(v)}">${escHtml(v)}</option>`).join("");
+    pickPositionSel.addEventListener("change", () => renderSearchLists());
+  }
+  if (guessLeagueInput && guessLeagueInput.tagName === "SELECT") {
+    guessLeagueInput.innerHTML = `<option value="">🏆 اختر الدوري لتخمينه...</option>` +
+      uniqueLeagues.map((v) => `<option value="${escHtml(v)}">${escHtml(v)}</option>`).join("");
+  }
+
   function renderAskValues() {
     if (!askAttrSel || !askValSel) return;
     const attr = askAttrSel.value;
-    const isLeague = attr === "league";
-    if (askLeagueInput) askLeagueInput.classList.toggle("hidden", !isLeague);
-    askValSel.classList.toggle("hidden", isLeague);
-    if (!isLeague) {
-      const unique = [...new Set(roster.map((p) => p[attr]))];
-      askValSel.innerHTML = unique.map((v) => `<option value="${v}">${v}</option>`).join("");
-    }
+    const unique = [...new Set(roster.map((p) => p[attr]).filter(Boolean))];
+    askValSel.classList.remove("hidden");
+    askValSel.innerHTML = unique.map((v) => `<option value="${escHtml(v)}">${escHtml(v)}</option>`).join("");
   }
   if (askAttrSel) {
     askAttrSel.addEventListener("change", renderAskValues);
@@ -236,8 +266,10 @@
     const canPick = room.status === "active" && st.phase === "picking" && room.my_seat in { 0: 1, 1: 1 } && !(st.picked || [])[room.my_seat];
     if (pickResults && canPick) {
       const lq = pickLeagueInput ? pickLeagueInput.value : "";
+      const cq = pickCountrySel ? pickCountrySel.value : "";
+      const pq = pickPositionSel ? pickPositionSel.value : "";
       const nq = pickSearch ? pickSearch.value : "";
-      const list = filterRoster(nq, lq, 45);
+      const list = filterRoster(nq, lq, 45, cq, pq);
       pickResults.innerHTML = list.length
         ? list.map((p) => playerCardHTML(p, "cl-pick-btn", "✅ اختر")).join("")
         : '<div class="muted small-note">لا يوجد لاعب مطابق — اكتب اسم دوري مثل «الدوري السعودي» أو «الدوري الإنجليزي».</div>';
