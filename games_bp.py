@@ -188,6 +188,13 @@ GAME_CATALOG = {
         "default_mode": "1v1",
         "supports_bots": True,
     },
+    "auction": {
+        "title": "🔨 لعبة المزاد",
+        "desc": "اختر مزاد سيارات أو سيت أب PC أو بيوت! كل لاعب يبدأ بـ 100$ ويزايد +1$ أو +5$ أو يضغط «روح».",
+        "modes": [("2p", "لاعبان (1 ضد 1)"), ("3p", "3 لاعبين"), ("4p", "4 لاعبين")],
+        "default_mode": "2p",
+        "supports_bots": True,
+    },
 }
 
 # In-memory real-time state for LAN Air Hockey rooms
@@ -252,6 +259,8 @@ def mode_to_max_players(game_type: str, mode: str) -> int:
         return {"2p": 2, "3p": 3, "4p": 4, "6p": 6}.get(mode, 4)
     if game_type == "spy":
         return 4
+    if game_type == "auction":
+        return {"2p": 2, "3p": 3, "4p": 4}.get(mode, 2)
     return 2
 
 

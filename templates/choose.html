@@ -6,7 +6,7 @@
   <div class="choose-welcome-pill">
     👋 أهلاً بك يا {{ g.user['username'] }}{% if my_role_badge %} <span class="role-chip {{ 'role-gold' if my_role_is_gold else 'role-mod' }}">{{ my_role_badge }}</span>{% endif %}
   </div>
-  <h1 class="choose-title">مرحباً بك في لمّة الأبطال — 20 لعبة وتحدي!</h1>
+  <h1 class="choose-title">مرحباً بك في لمّة الأبطال — 21 لعبة وتحدي!</h1>
   <p class="muted choose-subtitle">
     العب الألغاز، الشطرنج، أو تحدَّ أصدقاءك والكمبيوتر في صالة الألعاب الجماعية والكلاسيكية.
   </p>
@@ -223,6 +223,15 @@
     </div>
     <h3>تحدي أسئلة وجواب</h3>
     <p class="muted small-note">أسرع لاعب يجيب صح يفوز بالجولة — الأول إلى 5 نقاط!</p>
+  </a>
+
+  <a href="{{ url_for('games.game_lobby', game_type='auction') }}" class="card glass-choice-card arcade-card">
+    <div class="choice-top-row">
+      <div class="choice-icon-box">🔨</div>
+      <span class="badge badge-points">جديد! سيارات • PC • بيوت</span>
+    </div>
+    <h3>لعبة المزاد</h3>
+    <p class="muted small-note">ابدأ بـ 100$ وزايد +1$ أو +5$ أو اضغط «روح» واجمع أثمن المقتنيات!</p>
   </a>
 </section>
 

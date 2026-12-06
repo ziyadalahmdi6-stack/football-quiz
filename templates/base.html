@@ -63,6 +63,7 @@
           <a href="{{ url_for('choose_game') }}" class="nav-link {% if request.endpoint == 'choose_game' %}active{% endif %}">🎮 الألعاب</a>
           <a href="{{ url_for('play') }}" class="nav-link {% if request.endpoint == 'play' %}active{% endif %}">❓ أسئلة وجواب</a>
           <a href="{{ url_for('chess_lobby') }}" class="nav-link {% if request.endpoint in ('chess_lobby', 'chess_room', 'chess_bot_match') %}active{% endif %}">♟️ الشطرنج</a>
+          <a href="{{ url_for('shop_page') }}" class="nav-link {% if request.endpoint == 'shop_page' %}active{% endif %}">🛒 المتجر</a>
         {% else %}
           <a href="{{ url_for('login') }}" class="nav-link {% if request.endpoint == 'login' %}active{% endif %}">دخول اللاعبين</a>
         {% endif %}
@@ -76,8 +77,8 @@
           <a href="{{ url_for('direct_chat_page') }}" id="dm-bell-btn" class="dm-bell-btn {% if request.endpoint == 'direct_chat_page' %}active{% endif %}" title="الدردشة الخاصة والإشعارات">
             🔔<span id="dm-bell-badge" class="dm-bell-badge hidden">0</span>
           </a>
-          <a href="{{ url_for('support_page') }}" class="user-pill" style="text-decoration:none;" title="الإعدادات وتبديل الحساب">
-            👤 {{ g.user['username'] }}{% if my_role_badge %} <span class="role-chip {{ 'role-gold' if my_role_is_gold else 'role-mod' }}">{{ my_role_badge }}</span>{% endif %}
+          <a href="{{ url_for('support_page') }}" class="user-pill {{ my_equipped_frame }}" style="text-decoration:none;" title="الإعدادات وتبديل الحساب">
+            👤 <span class="{{ my_equipped_color }}">{{ g.user['username'] }}</span>{% if my_rank %} <span class="rank-pill rank-{{ my_rank.tier }}">{{ my_rank.label }}</span>{% endif %}{% if my_equipped_title_label %} <span class="shop-title-chip">{{ my_equipped_title_label }}</span>{% endif %}{% if my_role_badge %} <span class="role-chip {{ 'role-gold' if my_role_is_gold else 'role-mod' }}">{{ my_role_badge }}</span>{% endif %}
           </a>
         {% endif %}
       </nav>
@@ -99,7 +100,7 @@
   </main>
 
   <footer class="app-credit-footer">
-    <span>⚽ <strong>FootballQuiz</strong> — تصميم <strong>Ziad Walid Al-Ahmadi</strong></span>
+    <span>⚽ <strong>FootballQuiz</strong> — تصميم <strong>Ziad Walid Al-Ahmadi</strong> • <a href="{{ url_for('privacy_page') }}" style="color:#94a3b8; text-decoration:underline;">🔒 سياسة الخصوصية</a></span>
   </footer>
 
   <!-- Dedicated Mobile Bottom App Navigation Bar (shown only on mobile <= 768px) -->
@@ -113,6 +114,9 @@
       </a>
       <a href="{{ url_for('chess_lobby') }}" class="mnav-item {% if request.endpoint in ('chess_lobby', 'chess_room', 'chess_bot_match') %}active{% endif %}">
         <span class="mnav-ico">♟️</span><span>الشطرنج</span>
+      </a>
+      <a href="{{ url_for('shop_page') }}" class="mnav-item {% if request.endpoint == 'shop_page' %}active{% endif %}">
+        <span class="mnav-ico">🛒</span><span>المتجر</span>
       </a>
     {% else %}
       <a href="{{ url_for('login') }}" class="mnav-item {% if request.endpoint == 'login' %}active{% endif %}">

@@ -1,0 +1,123 @@
+{% extends "base.html" %}
+{% block title %}🛒 متجر النقاط والرتب - لمّة الأبطال{% endblock %}
+
+{% block content %}
+<section class="card shop-hero">
+  <div class="shop-hero-top">
+    <div>
+      <h1>🛒 متجر النقاط والرتب</h1>
+      <p class="muted">استبدل نقاط اللعب بإطارات وألقاب وألوان مجانية! <strong>شراؤك لا ينقص ترتيبك أو نقاطك في المتصدرين أبداً.</strong></p>
+    </div>
+    <div class="shop-balance-box">
+      <div class="shop-coins-pill">🪙 رصيد الشراء المتاح: <strong id="shop-coins-val">{{ available_coins }}</strong> نقطة</div>
+      <div class="rank-pill rank-{{ rank_info.tier }}">رتبتك الحالية: {{ rank_info.label }}</div>
+    </div>
+  </div>
+
+  <div class="shop-rank-box">
+    <div class="section-head" style="margin-bottom:0.45rem;">
+      <span class="bold">🏆 مسار الرتب (من البرونزي حتى إمبراطور اللمّة)</span>
+      <span class="muted small-note">
+        {% if rank_info.next_at %}
+          نقاطك {{ g.user['score'] }} / {{ rank_info.next_at }} للوصول إلى {{ rank_info.next_label }}
+        {% else %}
+          وصلت لأعلى رتبة في التطبيق ({{ g.user['score'] }} نقطة)! ⚡
+        {% endif %}
+      </span>
+    </div>
+    <div class="shop-rank-track">
+      {% for rt in rank_tiers %}
+        <div class="shop-rank-step {% if g.user['score'] >= rt.min %}is-reached{% endif %} {% if rt.tier == rank_info.tier %}is-current{% endif %}">
+          <span class="rank-pill rank-{{ rt.tier }}">{{ rt.label }}</span>
+          <span class="muted small-note">{{ rt.min }}+ نقطة</span>
+        </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+{% set slot_titles = [('frame', '🖼️ إطارات الاسم'), ('title', '🏷️ ألقاب اللاعبين'), ('color', '🎨 ألوان وتوهج الاسم')] %}
+{% for slot_key, slot_heading in slot_titles %}
+<section class="card" style="margin-top:1.1rem;">
+  <div class="section-head" style="margin-bottom:0.8rem;">
+    <h2>{{ slot_heading }}</h2>
+    {% if equipped[slot_key] %}
+      <button type="button" class="btn btn-outline btn-xs shop-unequip-btn" data-slot="{{ slot_key }}">إزالة التفعيل الحالي</button>
+    {% endif %}
+  </div>
+  <div class="shop-grid">
+    {% for it in shop_items if it.slot == slot_key %}
+      {% set is_owned = it.id in owned_items %}
+      {% set is_eq = equipped[slot_key] == it.id %}
+      <div class="shop-item-card {% if is_eq %}is-equipped{% endif %}" data-item-id="{{ it.id }}" data-slot="{{ it.slot }}">
+        <div class="shop-item-head">
+          <span class="shop-item-preview {% if it.slot == 'frame' %}{{ it.id }}{% elif it.slot == 'color' %}{{ it.id }}{% endif %}">
+            {{ it.badge }}
+          </span>
+          <span class="badge badge-points">🪙 {{ it.price }}</span>
+        </div>
+        <h3>{{ it.name }}</h3>
+        <p class="muted small-note">{{ it.desc }}</p>
+        <div class="shop-item-actions">
+          {% if is_eq %}
+            <span class="badge badge-ok">✅ مفعّل الآن</span>
+          {% elif is_owned %}
+            <button type="button" class="btn btn-primary btn-sm shop-equip-btn" data-id="{{ it.id }}" data-slot="{{ it.slot }}">تفعيل الآن ✨</button>
+          {% else %}
+            <button type="button" class="btn btn-primary btn-sm shop-buy-btn" data-id="{{ it.id }}" {% if available_coins < it.price %}disabled{% endif %}>
+              {% if available_coins >= it.price %}شراء بـ {{ it.price }} 🪙{% else %}تحتاج {{ it.price }} 🪙{% endif %}
+            </button>
+          {% endif %}
+        </div>
+      </div>
+    {% endfor %}
+  </div>
+</section>
+{% endfor %}
+
+<div id="shop-toast" class="flash flash-info hidden" style="position:fixed; bottom:80px; left:50%; transform:translateX(-50%); z-index:9999;"></div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+  const toastEl = document.getElementById("shop-toast");
+  function showToast(msg, isErr) {
+    if (!toastEl) return;
+    toastEl.className = `flash ${isErr ? "flash-danger" : "flash-success"}`;
+    toastEl.textContent = msg;
+    toastEl.classList.remove("hidden");
+    setTimeout(() => toastEl.classList.add("hidden"), 2600);
+  }
+
+  document.addEventListener("click", async (e) => {
+    const buyBtn = e.target.closest(".shop-buy-btn");
+    const eqBtn = e.target.closest(".shop-equip-btn");
+    const uneqBtn = e.target.closest(".shop-unequip-btn");
+    if (!buyBtn && !eqBtn && !uneqBtn) return;
+
+    const url = buyBtn ? "/api/shop/buy" : "/api/shop/equip";
+    const payload = buyBtn
+      ? { item_id: buyBtn.dataset.id }
+      : { slot: (eqBtn || uneqBtn).dataset.slot, item_id: eqBtn ? eqBtn.dataset.id : "" };
+
+    try {
+      const res = await fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        showToast(data.error || "حدث خطأ.", true);
+        return;
+      }
+      showToast(buyBtn ? "🎉 تم الشراء والتفعيل بنجاح!" : "✅ تم تحديث المظهر!", false);
+      setTimeout(() => window.location.reload(), 650);
+    } catch (_) {
+      showToast("⚠️ تعذر الاتصال بالسيرفر.", true);
+    }
+  });
+})();
+</script>
+{% endblock %}

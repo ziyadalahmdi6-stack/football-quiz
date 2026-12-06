@@ -64,7 +64,9 @@
                 {% endif %}
               </td>
               <td>
-                <strong>{{ p.username }}</strong>
+                <strong class="{{ p.equipped_color }} {{ p.equipped_frame }}">{{ p.username }}</strong>
+                <span class="rank-pill rank-{{ p.rank_tier }}">{{ p.rank_label }}</span>
+                {% if p.equipped_title_label %}<span class="shop-title-chip">{{ p.equipped_title_label }}</span>{% endif %}
                 {% if p.role_badge %}<span class="role-chip {{ 'role-gold' if p.role_is_gold else 'role-mod' }}">{{ p.role_badge }}</span>{% endif %}
               </td>
               <td><span class="gold bold">{{ p.score }}</span></td>

@@ -244,9 +244,82 @@ app.config["SEND_FILE_MAX_AGE_DEFAULT"] = 0
 app.config["PERMANENT_SESSION_LIFETIME"] = timedelta(days=365)
 app.config["SESSION_REFRESH_EACH_REQUEST"] = True
 ASSET_VERSION = str(int(time.time()))
-APP_VERSION = "v3.2 (2026-12-06)"
+APP_VERSION = "v3.3 (2026-12-06)"
 REMEMBER_COOKIE_NAME = "lamma_accounts"
 MAX_SAVED_DEVICE_ACCOUNTS = 12
+
+# ---------------------------------------------------------------------------
+# Ranks & Points Shop (الرتب والألقاب + متجر النقاط)
+# ---------------------------------------------------------------------------
+RANK_TIERS = [
+    {"tier": "bronze", "min": 0, "icon": "🥉", "name": "برونزي", "label": "🥉 برونزي"},
+    {"tier": "silver", "min": 100, "icon": "🥈", "name": "فضي", "label": "🥈 فضي"},
+    {"tier": "gold", "min": 300, "icon": "🥇", "name": "ذهبي", "label": "🥇 ذهبي"},
+    {"tier": "diamond", "min": 700, "icon": "💎", "name": "ماسي", "label": "💎 ماسي"},
+    {"tier": "legend", "min": 1500, "icon": "👑", "name": "أسطورة اللمّة", "label": "👑 أسطورة اللمّة"},
+    {"tier": "emperor", "min": 3000, "icon": "⚡", "name": "إمبراطور اللمّة", "label": "⚡ إمبراطور اللمّة"},
+]
+
+
+def get_rank_info(score: int) -> dict:
+    pts = max(0, int(score or 0))
+    cur_idx = 0
+    for idx, t in enumerate(RANK_TIERS):
+        if pts >= t["min"]:
+            cur_idx = idx
+    cur = RANK_TIERS[cur_idx]
+    nxt = RANK_TIERS[cur_idx + 1] if cur_idx + 1 < len(RANK_TIERS) else None
+    if nxt:
+        span = max(1, nxt["min"] - cur["min"])
+        pct = max(0, min(100, round(((pts - cur["min"]) / span) * 100)))
+    else:
+        pct = 100
+    return {
+        "tier": cur["tier"],
+        "icon": cur["icon"],
+        "name": cur["name"],
+        "label": cur["label"],
+        "min": cur["min"],
+        "next_at": nxt["min"] if nxt else None,
+        "next_label": nxt["label"] if nxt else None,
+        "pct": pct,
+    }
+
+
+SHOP_ITEMS = [
+    # Frames (إطارات الاسم)
+    {"id": "frame_gold", "slot": "frame", "name": "إطار ذهبي ملكي", "badge": "✨ إطار ذهبي", "price": 50, "desc": "إطار ذهبي فاخر يحيط باسمك في الشريط العلوي والترتيب."},
+    {"id": "frame_neon", "slot": "frame", "name": "إطار نيون سماوي", "badge": "⚡ إطار نيون", "price": 100, "desc": "توهج نيون سماوي لامع يميز حسابك بين اللاعبين."},
+    {"id": "frame_fire", "slot": "frame", "name": "إطار اللهب الأسطوري", "badge": "🔥 إطار اللهب", "price": 200, "desc": "إطار ناري متوهج لأصحاب التحديات القوية."},
+    {"id": "frame_diamond", "slot": "frame", "name": "إطار الماس المتوهج", "badge": "💎 إطار الماس", "price": 400, "desc": "أفخم إطار ماسي لامع في التطبيق."},
+    # Titles (ألقاب تجميلية)
+    {"id": "title_wolf", "slot": "title", "name": "الذيب", "badge": "🐺 الذيب", "price": 60, "desc": "لقب «🐺 الذيب» يظهر بجانب اسمك."},
+    {"id": "title_genius", "slot": "title", "name": "الداهية", "badge": "🧠 الداهية", "price": 120, "desc": "لقب «🧠 الداهية» للمفكرين في الجاسوس والألغاز."},
+    {"id": "title_king", "slot": "title", "name": "ملك التحدي", "badge": "👑 ملك التحدي", "price": 250, "desc": "لقب «👑 ملك التحدي» يظهر بفخر للجميع."},
+    {"id": "title_unstoppable", "slot": "title", "name": "لا يُقهر", "badge": "⚡ لا يُقهر", "price": 500, "desc": "أعلى لقب شرفي في متجر النقاط."},
+    # Name Colors (ألوان وتوهج الاسم)
+    {"id": "color_emerald", "slot": "color", "name": "لمعان زمردي", "badge": "💚 زمردي", "price": 40, "desc": "يظهر اسمك باللون الزمردي المتألق."},
+    {"id": "color_gold", "slot": "color", "name": "لمعان ذهبي", "badge": "💛 ذهبي", "price": 80, "desc": "يظهر اسمك باللون الذهبي اللامع."},
+    {"id": "color_purple", "slot": "color", "name": "لمعان كوني", "badge": "💜 كوني", "price": 150, "desc": "تدرج بنفسجي سماوي فريد لاسمك."},
+    {"id": "color_crimson", "slot": "color", "name": "لمعان ناري", "badge": "❤️ ناري", "price": 220, "desc": "لون ياقوتي ناري لافت في قائمة المتصدرين."},
+]
+SHOP_ITEMS_MAP = {it["id"]: it for it in SHOP_ITEMS}
+
+
+def _parse_owned_items(raw_json) -> list[str]:
+    try:
+        arr = json.loads(raw_json or "[]")
+        return [str(x) for x in arr if str(x) in SHOP_ITEMS_MAP]
+    except (ValueError, TypeError):
+        return []
+
+
+def _get_available_coins(user_row) -> int:
+    if not user_row:
+        return 0
+    total = int(user_row["score"] or 0) + int(user_row["math_points"] or 0)
+    spent = int(user_row["spent_points"] or 0) if "spent_points" in user_row.keys() else 0
+    return max(0, total - spent)
 
 
 def is_admin_authorized() -> bool:
@@ -392,6 +465,12 @@ def inject_asset_version():
         saved_accounts = get_saved_accounts_rows(get_db())
     my_role_badge = get_user_role_badge(g.user["username"]) if g.user is not None else ""
     my_role_is_gold = is_privileged_username(g.user["username"]) if g.user is not None else False
+    my_rank = get_rank_info(g.user["score"]) if g.user is not None else None
+    my_coins = _get_available_coins(g.user) if g.user is not None else 0
+    eq_frame = (g.user["equipped_frame"] or "") if (g.user is not None and "equipped_frame" in g.user.keys()) else ""
+    eq_title = (g.user["equipped_title"] or "") if (g.user is not None and "equipped_title" in g.user.keys()) else ""
+    eq_color = (g.user["equipped_color"] or "") if (g.user is not None and "equipped_color" in g.user.keys()) else ""
+    eq_title_label = SHOP_ITEMS_MAP[eq_title]["badge"] if eq_title in SHOP_ITEMS_MAP else ""
     return {
         "asset_ver": ASSET_VERSION,
         "app_version": APP_VERSION,
@@ -399,6 +478,12 @@ def inject_asset_version():
         "is_ziad_owner": is_ziad_owner(),
         "my_role_badge": my_role_badge,
         "my_role_is_gold": my_role_is_gold,
+        "my_rank": my_rank,
+        "my_coins": my_coins,
+        "my_equipped_frame": eq_frame,
+        "my_equipped_title": eq_title,
+        "my_equipped_title_label": eq_title_label,
+        "my_equipped_color": eq_color,
         "saved_accounts": saved_accounts,
     }
 
@@ -619,6 +704,16 @@ def init_db():
             cur.execute("ALTER TABLE users ADD COLUMN last_seen_at REAL NOT NULL DEFAULT 0")
         if "math_points" not in user_cols:
             cur.execute("ALTER TABLE users ADD COLUMN math_points INTEGER NOT NULL DEFAULT 0")
+        if "spent_points" not in user_cols:
+            cur.execute("ALTER TABLE users ADD COLUMN spent_points INTEGER NOT NULL DEFAULT 0")
+        if "shop_owned" not in user_cols:
+            cur.execute("ALTER TABLE users ADD COLUMN shop_owned TEXT NOT NULL DEFAULT '[]'")
+        if "equipped_frame" not in user_cols:
+            cur.execute("ALTER TABLE users ADD COLUMN equipped_frame TEXT NOT NULL DEFAULT ''")
+        if "equipped_title" not in user_cols:
+            cur.execute("ALTER TABLE users ADD COLUMN equipped_title TEXT NOT NULL DEFAULT ''")
+        if "equipped_color" not in user_cols:
+            cur.execute("ALTER TABLE users ADD COLUMN equipped_color TEXT NOT NULL DEFAULT ''")
 
         cols = [r[1] for r in cur.execute("PRAGMA table_info(questions)").fetchall()]
         if "image_url" not in cols:
@@ -2007,6 +2102,7 @@ def get_leaderboard_rows() -> list[dict]:
     rows = db.execute(
         """
         SELECT u.id, u.username, u.score, u.correct_count, u.wrong_count, u.streak, u.best_streak, u.math_points,
+               u.equipped_frame, u.equipped_title, u.equipped_color,
                (SELECT COUNT(*) FROM answers a WHERE a.user_id = u.id) AS answered_count
         FROM users u
         ORDER BY u.score DESC, u.correct_count DESC, u.best_streak DESC, u.created_at ASC
@@ -2015,6 +2111,8 @@ def get_leaderboard_rows() -> list[dict]:
     result = []
     for idx, r in enumerate(rows, start=1):
         pct = round((r["answered_count"] / total_q) * 100) if total_q > 0 else 0
+        rank_info = get_rank_info(r["score"])
+        eq_title = r["equipped_title"] or ""
         result.append(
             {
                 "rank": idx,
@@ -2022,6 +2120,12 @@ def get_leaderboard_rows() -> list[dict]:
                 "username": r["username"],
                 "role_badge": get_user_role_badge(r["username"]),
                 "role_is_gold": is_privileged_username(r["username"]),
+                "rank_tier": rank_info["tier"],
+                "rank_label": rank_info["label"],
+                "equipped_frame": r["equipped_frame"] or "",
+                "equipped_title": eq_title,
+                "equipped_title_label": SHOP_ITEMS_MAP[eq_title]["badge"] if eq_title in SHOP_ITEMS_MAP else "",
+                "equipped_color": r["equipped_color"] or "",
                 "score": r["score"],
                 "correct_count": r["correct_count"],
                 "wrong_count": r["wrong_count"],
@@ -4085,6 +4189,111 @@ def api_dm_send():
     )
     db.commit()
     return jsonify({"ok": True, "id": cur.lastrowid})
+
+
+# ---------------------------------------------------------------------------
+# Points Shop & Privacy Policy Routes (متجر النقاط + سياسة الخصوصية)
+# ---------------------------------------------------------------------------
+@app.route("/shop")
+def shop_page():
+    if not g.user:
+        return redirect(url_for("login"))
+    owned = _parse_owned_items(g.user["shop_owned"])
+    coins = _get_available_coins(g.user)
+    rank_info = get_rank_info(g.user["score"])
+    equipped = {
+        "frame": g.user["equipped_frame"] or "",
+        "title": g.user["equipped_title"] or "",
+        "color": g.user["equipped_color"] or "",
+    }
+    return render_template(
+        "shop.html",
+        shop_items=SHOP_ITEMS,
+        rank_tiers=RANK_TIERS,
+        rank_info=rank_info,
+        available_coins=coins,
+        owned_items=owned,
+        equipped=equipped,
+    )
+
+
+@app.route("/api/shop/buy", methods=["POST"])
+def api_shop_buy():
+    if not g.user:
+        return jsonify({"error": "يرجى تسجيل الدخول أولاً."}), 401
+    data = request.get_json(silent=True) or {}
+    item_id = str(data.get("item_id") or "")
+    item = SHOP_ITEMS_MAP.get(item_id)
+    if not item:
+        return jsonify({"error": "هذا العنصر غير موجود في المتجر."}), 404
+    db = get_db()
+    uid = int(g.user["id"])
+    user_row = db.execute("SELECT * FROM users WHERE id = ?", (uid,)).fetchone()
+    owned = _parse_owned_items(user_row["shop_owned"])
+    if item_id in owned:
+        return jsonify({"error": "أنت تملك هذا العنصر بالفعل!"}), 400
+    coins = _get_available_coins(user_row)
+    if coins < item["price"]:
+        return jsonify({"error": f"نقاطك المتاحة ({coins}) لا تكفي — تحتاج {item['price']} نقطة."}), 400
+    owned.append(item_id)
+    new_spent = int(user_row["spent_points"] or 0) + int(item["price"])
+    slot_col = {"frame": "equipped_frame", "title": "equipped_title", "color": "equipped_color"}[item["slot"]]
+    db.execute(
+        f"UPDATE users SET spent_points = ?, shop_owned = ?, {slot_col} = ? WHERE id = ?",
+        (new_spent, json.dumps(owned, ensure_ascii=False), item_id, uid),
+    )
+    db.commit()
+    updated = db.execute("SELECT * FROM users WHERE id = ?", (uid,)).fetchone()
+    return jsonify(
+        {
+            "ok": True,
+            "available_coins": _get_available_coins(updated),
+            "owned": owned,
+            "equipped": {
+                "frame": updated["equipped_frame"] or "",
+                "title": updated["equipped_title"] or "",
+                "color": updated["equipped_color"] or "",
+            },
+        }
+    )
+
+
+@app.route("/api/shop/equip", methods=["POST"])
+def api_shop_equip():
+    if not g.user:
+        return jsonify({"error": "يرجى تسجيل الدخول أولاً."}), 401
+    data = request.get_json(silent=True) or {}
+    slot = str(data.get("slot") or "")
+    item_id = str(data.get("item_id") or "")
+    if slot not in ("frame", "title", "color"):
+        return jsonify({"error": "خانة غير صالحة."}), 400
+    db = get_db()
+    uid = int(g.user["id"])
+    user_row = db.execute("SELECT * FROM users WHERE id = ?", (uid,)).fetchone()
+    owned = _parse_owned_items(user_row["shop_owned"])
+    if item_id:
+        item = SHOP_ITEMS_MAP.get(item_id)
+        if not item or item["slot"] != slot or item_id not in owned:
+            return jsonify({"error": "يجب شراء العنصر أولاً قبل تفعيله."}), 400
+    slot_col = {"frame": "equipped_frame", "title": "equipped_title", "color": "equipped_color"}[slot]
+    db.execute(f"UPDATE users SET {slot_col} = ? WHERE id = ?", (item_id, uid))
+    db.commit()
+    updated = db.execute("SELECT * FROM users WHERE id = ?", (uid,)).fetchone()
+    return jsonify(
+        {
+            "ok": True,
+            "equipped": {
+                "frame": updated["equipped_frame"] or "",
+                "title": updated["equipped_title"] or "",
+                "color": updated["equipped_color"] or "",
+            },
+        }
+    )
+
+
+@app.route("/privacy")
+def privacy_page():
+    return render_template("privacy.html")
 
 
 def main():

@@ -1,14 +1,55 @@
-"""Arcade Mini-Games (1v1 / Bot) with Exclusive Privileged Admin Powers:
+"""Arcade Mini-Games (1v1 / Multiplayer / Bot) with Exclusive Privileged Admin Powers:
 1. rps       - حجر ورقة مقص (مع مشهد سينمائي)
 2. connect4  - أربع في صف
 3. memory    - لعبة الذاكرة (مع دوران ثلاثي الأبعاد)
 4. mines     - كاسحة الألغام (8×8 مع 3 قلوب + كشف وإلغاء الألغام للمسؤول)
 5. quiz_duel - تحدي أسئلة وجواب 1 ضد 1 (أسرع إجابة صحيحة تفوز)
+6. auction   - لعبة المزاد (سيارات / سيت أب PC / بيوت / مختلط — +1$ / +5$ / روح)
 """
 
 import random
 
-MINI_GAME_TYPES = {"rps", "connect4", "memory", "mines", "quiz_duel"}
+MINI_GAME_TYPES = {"rps", "connect4", "memory", "mines", "quiz_duel", "auction"}
+
+AUCTION_CATEGORY_LABELS = {
+    "cars": "🚗 سيارات فاخرة",
+    "pc": "🖥️ إكسسوارات PC وسيت أب",
+    "houses": "🏠 بيوت وعقارات",
+    "mixed": "🎁 مزاد مختلط",
+}
+
+AUCTION_CATALOG = {
+    "cars": [
+        {"icon": "🏎️", "name": "بورش 911 GT3", "hint": "سيارة سباق ألمانية نادرة جداً", "value": 58},
+        {"icon": "🚙", "name": "جي كلاس AMG", "hint": "مرسيدس فاخرة محبوبة للمدينة والبر", "value": 52},
+        {"icon": "🚘", "name": "كامري فل كامل", "hint": "عملية وتعيش معك سنين طويلة", "value": 24},
+        {"icon": "🚗", "name": "لاندكروزر VXR", "hint": "ملك الصحراء والمقناص والرحلات", "value": 46},
+        {"icon": "🏎️", "name": "فيراري روما", "hint": "تحفة إيطالية بمحرك صاروخي", "value": 64},
+        {"icon": "⚡", "name": "تسلا موديل S بليد", "hint": "كهربائية بتسارع خيالي", "value": 42},
+        {"icon": "🛻", "name": "فورد رابتر", "hint": "شاحنة جبارة للطرق الوعرة", "value": 36},
+        {"icon": "🚕", "name": "بي إم دبليو M4", "hint": "سبورت أنيقة بأداء حلبات", "value": 48},
+    ],
+    "pc": [
+        {"icon": "🖥️", "name": "كرت شاشة RTX 4090", "hint": "أقوى كرت ألعاب 4K ومونتاج", "value": 62},
+        {"icon": "⌨️", "name": "كيبورد ميكانيكي كاستم", "hint": "سويتشات سريعة وإضاءة RGB", "value": 22},
+        {"icon": "🖱️", "name": "ماوس لايتسبيد احترافي", "hint": "وزن خفيف جداً للقيمنق التنافسي", "value": 18},
+        {"icon": "🪑", "name": "سيت أب كامل 3 شاشات", "hint": "شاشات 240Hz مع طاولة RGB فخمة", "value": 66},
+        {"icon": "🎧", "name": "سماعة محيطية استوديو", "hint": "صوت نقي مع مايك عازل للضجيج", "value": 26},
+        {"icon": "💻", "name": "لابتوب قيمنق خارق", "hint": "معالج i9 ورام 64 جيجا", "value": 50},
+        {"icon": "🎙️", "name": "مايك بث احترافي + ذراع", "hint": "مثالي للبث وصناعة المحتوى", "value": 28},
+        {"icon": "🎮", "name": "يد تحكم برو مخصصة", "hint": "أزرار خلفية واستجابة فورية", "value": 20},
+    ],
+    "houses": [
+        {"icon": "🏰", "name": "قصر مطل على البحر", "hint": "مسبح خاص وحديقة وصالة سينما", "value": 72},
+        {"icon": "🏡", "name": "فيلا مودرن بمسبح", "hint": "تصميم عصري وحوش واسع للجلسات", "value": 55},
+        {"icon": "🏢", "name": "بنتهاوس بالدور 40", "hint": "إطلالة بانورامية على المدينة ليلاً", "value": 48},
+        {"icon": "⛺", "name": "مخيم واستراحة VIP", "hint": "ملحق شتوي ومجلس مشبّ وملعب صابوني", "value": 34},
+        {"icon": "🏠", "name": "شقة ذكية مؤثثة", "hint": "كل شيء يتحكم فيه بالجوال", "value": 28},
+        {"icon": "🏝️", "name": "شاليه جزيرة خاصة", "hint": "مرسى قارب وإطلالة بحرية صافية", "value": 65},
+        {"icon": "🏘️", "name": "دوبلكس عائلي حديث", "hint": "قريب من كل الخدمات والمدارس", "value": 40},
+        {"icon": "🪵", "name": "كوخ جبلي مطل على الغيوم", "hint": "هدوء تام وجو بارد طوال السنة", "value": 36},
+    ],
+}
 
 RPS_CHOICES = ("rock", "paper", "scissors")
 RPS_LABELS = {"rock": "✊ حجر", "paper": "✋ ورقة", "scissors": "✌️ مقص"}
@@ -113,7 +154,88 @@ def mini_init_state(game_type: str, players: list[dict]) -> dict:
             "priv_peeked": [False, False],
             "last_event": "⚡ أسرع من يجيب صح يفوز بالجولة! الأول إلى 5 نقاط هو الفائز!",
         }
+    if game_type == "auction":
+        n = max(2, len(players))
+        return {
+            "phase": "pick_category",  # pick_category | bidding | finished
+            "category": None,
+            "items": [],
+            "item_idx": 0,
+            "budgets": [100] * n,
+            "scores": [0] * n,  # total true market value won
+            "won_items": [[] for _ in range(n)],
+            "current_bid": 0,
+            "highest_bidder": None,
+            "passed": [False] * n,
+            "turn_seat": 0,
+            "winner_seat": None,
+            "is_draw": False,
+            "priv_peeked": [False] * n,
+            "last_event": "🔨 اختر نوع المزاد للبدء! كل لاعب معاه 100$ — زايد +1$ أو +5$ أو اضغط «روح».",
+        }
     return {}
+
+
+def _auction_next_active_seat(passed: list[bool], after_seat: int) -> int | None:
+    n = len(passed)
+    for offset in range(1, n + 1):
+        cand = (after_seat + offset) % n
+        if not passed[cand]:
+            return cand
+    return None
+
+
+def _auction_advance_item_or_finish(state: dict, players: list[dict], sale_msg: str):
+    n = len(state["budgets"])
+    state["item_idx"] += 1
+    state["current_bid"] = 0
+    state["highest_bidder"] = None
+    state["passed"] = [False] * n
+    state["priv_peeked"] = [False] * n
+    if state["item_idx"] >= len(state["items"]):
+        state["phase"] = "finished"
+        # Winner = highest total value of won items; tie-break by remaining cash
+        best_tuple = max((state["scores"][i], state["budgets"][i]) for i in range(n))
+        winners = [i for i in range(n) if (state["scores"][i], state["budgets"][i]) == best_tuple]
+        if len(winners) > 1:
+            state["is_draw"] = True
+            state["last_event"] = f"{sale_msg} — 🤝 انتهى المزاد بالتعادل!"
+        else:
+            w = winners[0]
+            wname = players[w]["username"] if w < len(players) else f"لاعب {w + 1}"
+            state["winner_seat"] = w
+            state["last_event"] = f"{sale_msg} — 🏆 انتهى المزاد وفاز {wname} بثروة قيمتها {state['scores'][w]}$!"
+    else:
+        nxt_item = state["items"][state["item_idx"]]
+        state["turn_seat"] = state["item_idx"] % n
+        tname = players[state["turn_seat"]]["username"] if state["turn_seat"] < len(players) else f"لاعب {state['turn_seat'] + 1}"
+        state["last_event"] = f"{sale_msg} | القطعة #{state['item_idx'] + 1}: {nxt_item['icon']} {nxt_item['name']} — دور {tname}!"
+
+
+def _auction_settle_after_pass(state: dict, players: list[dict], actor_seat: int, pass_note: str):
+    n = len(state["budgets"])
+    active = [i for i in range(n) if not state["passed"][i]]
+    item = state["items"][state["item_idx"]]
+    if len(active) == 0:
+        _auction_advance_item_or_finish(state, players, f"⏭️ انسحب الجميع من {item['icon']} {item['name']} ولم تُبع!")
+        return
+    if len(active) == 1 and state["highest_bidder"] == active[0]:
+        w = active[0]
+        paid = state["current_bid"]
+        state["budgets"][w] = max(0, state["budgets"][w] - paid)
+        state["scores"][w] += item["value"]
+        state["won_items"][w].append({"icon": item["icon"], "name": item["name"], "paid": paid, "value": item["value"]})
+        wname = players[w]["username"] if w < len(players) else f"لاعب {w + 1}"
+        _auction_advance_item_or_finish(
+            state,
+            players,
+            f"🔨 مبروك لـ {wname}! اشترى {item['icon']} {item['name']} بـ {paid}$ (قيمتها الحقيقية {item['value']}$)",
+        )
+        return
+    nxt = _auction_next_active_seat(state["passed"], actor_seat)
+    state["turn_seat"] = nxt if nxt is not None else active[0]
+    tname = players[state["turn_seat"]]["username"] if state["turn_seat"] < len(players) else f"لاعب {state['turn_seat'] + 1}"
+    state["last_event"] = f"{pass_note} — الدور الآن على {tname}."
 
 
 def _c4_check_win(board, rows, cols, seat):
@@ -133,7 +255,8 @@ def _c4_check_win(board, rows, cols, seat):
 
 
 def mini_apply_action(game_type: str, state: dict, seat: int, action: dict, players: list[dict], is_privileged: bool = False):
-    if seat not in (0, 1):
+    max_seats = max(2, len(players)) if game_type == "auction" else 2
+    if not isinstance(seat, int) or seat < 0 or seat >= max_seats:
         return state, "مقعد غير صالح."
     act = action.get("type")
     pname = players[seat]["username"] if seat < len(players) else f"لاعب {seat + 1}"
@@ -399,6 +522,84 @@ def mini_apply_action(game_type: str, state: dict, seat: int, action: dict, play
             return state, None
         return state, "إجراء غير معروف."
 
+    # -------- 6. AUCTION (لعبة المزاد) --------
+    if game_type == "auction":
+        if act == "priv_peek":
+            if not is_privileged:
+                return state, "متاحة للمسؤول بالقدرات فقط."
+            state["priv_peeked"][seat] = True
+            return state, None
+
+        if state.get("phase") == "pick_category":
+            if act != "select_category":
+                return state, "اختر نوع المزاد أولاً!"
+            cat = action.get("category")
+            if cat not in AUCTION_CATEGORY_LABELS:
+                return state, "قسم غير صالح."
+            if cat == "mixed":
+                pool = [dict(it) for sub in AUCTION_CATALOG.values() for it in sub]
+            else:
+                pool = [dict(it) for it in AUCTION_CATALOG[cat]]
+            state["category"] = cat
+            state["items"] = random.sample(pool, min(5, len(pool)))
+            state["item_idx"] = 0
+            state["phase"] = "bidding"
+            state["turn_seat"] = 0
+            first_item = state["items"][0]
+            tname = players[0]["username"] if players else "لاعب 1"
+            state["last_event"] = (
+                f"🔨 بدأ مزاد «{AUCTION_CATEGORY_LABELS[cat]}»! "
+                f"القطعة #1: {first_item['icon']} {first_item['name']} — دور {tname} للمزايدة!"
+            )
+            return state, None
+
+        if state.get("phase") != "bidding":
+            return state, "المزاد غير نشط حالياً."
+        if state.get("turn_seat") != seat:
+            return state, "ليس دورك الآن."
+        if state["passed"][seat]:
+            return state, "لقد انسحبت من هذه القطعة — انتظر القطعة التالية!"
+
+        if act == "bid":
+            try:
+                amt = int(action.get("amount"))
+            except (TypeError, ValueError):
+                return state, "مبلغ غير صالح."
+            if amt not in (1, 5):
+                return state, "يمكنك الزيادة بـ +1$ أو +5$ فقط!"
+            new_bid = state["current_bid"] + amt
+            if new_bid > state["budgets"][seat]:
+                return state, f"رصيدك المتبقي ({state['budgets'][seat]}$) لا يكفي للمزايدة بـ {new_bid}$! اضغط «روح»."
+            state["current_bid"] = new_bid
+            state["highest_bidder"] = seat
+            n = len(state["budgets"])
+            other_active = [i for i in range(n) if i != seat and not state["passed"][i]]
+            if not other_active:
+                item = state["items"][state["item_idx"]]
+                state["budgets"][seat] = max(0, state["budgets"][seat] - new_bid)
+                state["scores"][seat] += item["value"]
+                state["won_items"][seat].append(
+                    {"icon": item["icon"], "name": item["name"], "paid": new_bid, "value": item["value"]}
+                )
+                _auction_advance_item_or_finish(
+                    state,
+                    players,
+                    f"🔨 فاز {pname} بـ {item['icon']} {item['name']} مقابل {new_bid}$ (قيمتها {item['value']}$)",
+                )
+            else:
+                nxt = _auction_next_active_seat(state["passed"], seat)
+                state["turn_seat"] = nxt if nxt is not None else other_active[0]
+                tname = players[state["turn_seat"]]["username"] if state["turn_seat"] < len(players) else f"لاعب {state['turn_seat'] + 1}"
+                state["last_event"] = f"💵 رفع {pname} السعر إلى {new_bid}$ (+{amt}$)! الدور على {tname}."
+            return state, None
+
+        if act == "pass":
+            state["passed"][seat] = True
+            _auction_settle_after_pass(state, players, seat, f"⏭️ ضغط {pname} «روح» وانسحب من القطعة")
+            return state, None
+
+        return state, "إجراء غير معروف."
+
     return state, "لعبة غير مدعومة."
 
 
@@ -434,12 +635,30 @@ def mini_bot_step(game_type: str, state: dict, bot_seat: int, players: list[dict
             safe = [i for i in closed if i not in state["mines"]]
             pick = random.choice(safe) if (safe and difficulty == "hard" and random.random() < 0.78) else random.choice(closed)
             state, _ = mini_apply_action("mines", state, bot_seat, {"type": "open", "idx": pick}, players)
+    elif game_type == "auction":
+        if state.get("phase") == "pick_category":
+            cat = random.choice(list(AUCTION_CATEGORY_LABELS.keys()))
+            state, _ = mini_apply_action("auction", state, bot_seat, {"type": "select_category", "category": cat}, players)
+        elif state.get("phase") == "bidding":
+            item = state["items"][state["item_idx"]]
+            val = item["value"]
+            budget = state["budgets"][bot_seat]
+            cur = state["current_bid"]
+            mult = {"easy": 1.15, "medium": 1.0, "hard": 0.92}.get(difficulty, 1.0)
+            cap = min(budget, int(round(val * mult)))
+            if cur + 5 <= cap and random.random() < 0.42:
+                state, _ = mini_apply_action("auction", state, bot_seat, {"type": "bid", "amount": 5}, players)
+            elif cur + 1 <= cap:
+                state, _ = mini_apply_action("auction", state, bot_seat, {"type": "bid", "amount": 1}, players)
+            else:
+                state, _ = mini_apply_action("auction", state, bot_seat, {"type": "pass"}, players)
     return state
 
 
 def mini_sanitize(game_type: str, state: dict, viewer_seat, players: list[dict], is_privileged: bool = False) -> dict:
-    my_seat = viewer_seat if viewer_seat in (0, 1) else 0
-    opp = 1 - my_seat
+    n_players = max(2, len(players)) if game_type == "auction" else 2
+    my_seat = viewer_seat if isinstance(viewer_seat, int) and 0 <= viewer_seat < n_players else 0
+    opp = 1 - (my_seat if my_seat in (0, 1) else 0)
     finished = state.get("winner_seat") is not None or bool(state.get("is_draw"))
     out = dict(state)
     out["is_privileged"] = bool(is_privileged)
@@ -468,4 +687,17 @@ def mini_sanitize(game_type: str, state: dict, viewer_seat, players: list[dict],
         correct_idx = q.pop("correct", None)
         out["question"] = q
         out["priv_correct_idx"] = correct_idx if (finished or peeked) else None
+    elif game_type == "auction":
+        peeked_arr = state.get("priv_peeked") or [False] * n_players
+        peeked = bool(is_privileged and my_seat < len(peeked_arr) and peeked_arr[my_seat])
+        items = state.get("items") or []
+        idx = int(state.get("item_idx") or 0)
+        out["items_total"] = len(items)
+        out["category_label"] = AUCTION_CATEGORY_LABELS.get(state.get("category") or "", "")
+        cur_item = dict(items[idx]) if 0 <= idx < len(items) else None
+        true_val = cur_item.pop("value", None) if cur_item else None
+        out["current_item"] = cur_item
+        out["priv_true_value"] = true_val if (cur_item and (finished or peeked)) else None
+        out.pop("items", None)
+        out.pop("priv_peeked", None)
     return out
