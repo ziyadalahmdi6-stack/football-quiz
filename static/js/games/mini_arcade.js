@@ -88,6 +88,8 @@
             <button type="button" class="priv-power-btn ${defuseMode ? "is-active" : ""}" id="mg-defuse-toggle">${defuseMode ? "🛠️ اضغط على لغم لإلغائه!" : "🛠️ إلغاء لغم"}</button>`,
       quiz_duel: `<span class="priv-power-title">👑 قدرات المسؤول:</span>
             <button type="button" class="priv-power-btn" data-priv="priv_peek">👁️ كشف الجواب الصحيح</button>`,
+      auction: `<span class="priv-power-title">👑 قدرات المسؤول:</span>
+            <button type="button" class="priv-power-btn" data-priv="priv_peek">👁️ كشف القيمة الحقيقية للقطعة</button>`,
     };
     privBar.innerHTML = MAP[gt] || "";
 
@@ -99,6 +101,9 @@
         const opts = (st.question || {}).options || [];
         privSecret.classList.remove("hidden");
         privSecret.textContent = `👁️ الجواب الصحيح هو: «${opts[st.priv_correct_idx] || ""}»`;
+      } else if (gt === "auction" && st.priv_true_value !== null && st.priv_true_value !== undefined) {
+        privSecret.classList.remove("hidden");
+        privSecret.textContent = `👁️ القيمة الحقيقية لهذه القطعة في السوق: ${st.priv_true_value}$!`;
       } else {
         privSecret.classList.add("hidden");
       }
@@ -121,10 +126,20 @@
     if (playersEl) {
       const scores = st.scores || [];
       const hearts = st.hearts || [];
+      const budgets = st.budgets || [];
+      const passed = st.passed || [];
       playersEl.innerHTML = room.players.map((p) => {
         const isTurn = active && !finished && st.turn_seat === p.seat;
         const badge = window.roleBadgeHtml ? window.roleBadgeHtml(p.role_badge, p.role_is_gold) : "";
-        const sc = scores[p.seat] !== undefined ? ` <span class="badge badge-points">${scores[p.seat]}</span>` : "";
+        let sc = "";
+        if (gt === "auction") {
+          const bCash = budgets[p.seat] !== undefined ? budgets[p.seat] : 100;
+          const bVal = scores[p.seat] !== undefined ? scores[p.seat] : 0;
+          const pTag = passed[p.seat] ? ' <span class="badge badge-warn">روح ⏭️</span>' : "";
+          sc = ` <span class="badge badge-ok">💵 ${bCash}$</span> <span class="badge badge-points">🏆 ${bVal}$</span>${pTag}`;
+        } else {
+          sc = scores[p.seat] !== undefined ? ` <span class="badge badge-points">${scores[p.seat]}</span>` : "";
+        }
         const hStr = gt === "mines" && hearts[p.seat] !== undefined
           ? ` <span class="mg-hearts">${"❤️".repeat(Math.max(0, hearts[p.seat]))}${"🖤".repeat(Math.max(0, 3 - hearts[p.seat]))}</span>`
           : "";
@@ -276,6 +291,79 @@
             <button type="button" class="btn btn-outline mg-quiz-opt-btn ${st.priv_correct_idx === idx ? "priv-hint" : ""}" data-act="answer" data-opt="${idx}" ${(finished || myWrong) ? "disabled" : ""}>${esc(o)}</button>
           `).join("")}</div>
         </div>`;
+    } else if (gt === "auction") {
+      const phase = st.phase || "pick_category";
+      if (phase === "pick_category") {
+        stageEl.innerHTML = `
+          <div class="card auc-stage-card">
+            <h2 style="margin-bottom:0.35rem;">🔨 اختر موضوع المزاد اليوم!</h2>
+            <p class="muted small-note" style="margin-bottom:0.9rem;">كل لاعب يبدأ بـ <strong>100$</strong> — اجمع أعلى قيمة مقتنيات بـ 5 جولات!</p>
+            <div class="auc-cat-grid">
+              <button type="button" class="auc-cat-card" data-act="auction_cat" data-cat="cars">
+                <span class="auc-cat-ico">🚗</span>
+                <strong>سيارات فاخرة</strong>
+                <span class="muted small-note">بورش، جي كلاس، فيراري...</span>
+              </button>
+              <button type="button" class="auc-cat-card" data-act="auction_cat" data-cat="pc">
+                <span class="auc-cat-ico">🖥️</span>
+                <strong>إكسسوارات PC وسيت أب</strong>
+                <span class="muted small-note">كروت شاشة، سيت أب، ماوس...</span>
+              </button>
+              <button type="button" class="auc-cat-card" data-act="auction_cat" data-cat="houses">
+                <span class="auc-cat-ico">🏠</span>
+                <strong>بيوت وعقارات</strong>
+                <span class="muted small-note">قصور، شاليهات، فلل، استراحات...</span>
+              </button>
+              <button type="button" class="auc-cat-card" data-act="auction_cat" data-cat="mixed">
+                <span class="auc-cat-ico">🎁</span>
+                <strong>مزاد مختلط</strong>
+                <span class="muted small-note">سيارات + سيت أب + بيوت معاً!</span>
+              </button>
+            </div>
+          </div>`;
+      } else {
+        const curItem = st.current_item;
+        const myTurn = !finished && st.turn_seat === room.my_seat && !(st.passed || [])[room.my_seat];
+        const myBudget = (st.budgets || [])[room.my_seat] ?? 100;
+        const curBid = st.current_bid || 0;
+        const hb = st.highest_bidder;
+        const hbName = (hb !== null && hb !== undefined && room.players[hb]) ? room.players[hb].username : "لا يوجد مزايد بعد";
+        const wonAll = st.won_items || [];
+        const wonHtml = room.players.map((p) => {
+          const items = wonAll[p.seat] || [];
+          const listStr = items.length
+            ? items.map((it) => `<span class="auc-won-chip">${it.icon} ${esc(it.name)} (دفع ${it.paid}$ | قيمتها ${it.value}$)</span>`).join("")
+            : '<span class="muted small-note">لم يشترِ شيئاً بعد</span>';
+          return `<div class="auc-won-row"><strong>${esc(p.username)}:</strong> ${listStr}</div>`;
+        }).join("");
+
+        stageEl.innerHTML = `
+          ${myTurn ? '<div class="turn-now-pill">⚡ دورك للمزايدة الآن!</div>' : ""}
+          ${curItem ? `
+            <div class="card auc-stage-card">
+              <div class="auc-top-meta">
+                <span class="badge badge-category">${esc(st.category_label || "مزاد")}</span>
+                <span class="badge badge-points">القطعة ${(st.item_idx || 0) + 1} / ${st.items_total || 5}</span>
+              </div>
+              <div class="auc-item-ico">${curItem.icon || "🎁"}</div>
+              <h2 class="auc-item-title">${esc(curItem.name || "")}</h2>
+              <p class="muted small-note">${esc(curItem.hint || "")}</p>
+              <div class="auc-bid-bar">
+                <div><span class="muted small-note">السعر الحالي</span><strong class="gold" style="font-size:1.35rem; display:block;">${curBid}$</strong></div>
+                <div><span class="muted small-note">أعلى مزايد</span><strong style="display:block;">${esc(hbName)}</strong></div>
+                <div><span class="muted small-note">رصيدك المتبقي</span><strong class="emerald" style="font-size:1.2rem; display:block;">${myBudget}$</strong></div>
+              </div>
+              <div class="auc-actions">
+                <button type="button" class="btn btn-primary auc-btn" data-act="auction_bid" data-amt="1" ${(!myTurn || myBudget < curBid + 1) ? "disabled" : ""}>💵 زايد +1$</button>
+                <button type="button" class="btn btn-primary auc-btn auc-btn-5" data-act="auction_bid" data-amt="5" ${(!myTurn || myBudget < curBid + 5) ? "disabled" : ""}>💰 زايد +5$</button>
+                <button type="button" class="btn btn-danger-outline auc-btn" data-act="auction_pass" ${!myTurn ? "disabled" : ""}>⏭️ روح (انسحب)</button>
+              </div>
+            </div>` : ""}
+          <div class="card auc-won-list">
+            <h3 style="margin-bottom:0.45rem;">🛍️ المقتنيات المكتسبة</h3>
+            ${wonHtml}
+          </div>`;
+      }
     }
   }
 
@@ -305,6 +393,9 @@
         sendAction({ type: "priv_defuse", idx: Number(el.dataset.idx) });
       }
       else if (act === "answer") sendAction({ type: "answer", opt: Number(el.dataset.opt) });
+      else if (act === "auction_cat") sendAction({ type: "select_category", category: el.dataset.cat });
+      else if (act === "auction_bid") sendAction({ type: "bid", amount: Number(el.dataset.amt) });
+      else if (act === "auction_pass") sendAction({ type: "pass" });
     });
   }
 

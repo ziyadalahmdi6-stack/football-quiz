@@ -689,10 +689,17 @@ function startLeaderboardAutoRefresh() {
             const badge = p.role_badge
               ? ` <span class="role-chip ${p.role_is_gold || p.role_badge === "المشرف الرئيسي" ? "role-gold" : "role-mod"}">${escapeHtml(p.role_badge)}</span>`
               : "";
+            const rankChip = p.rank_label
+              ? ` <span class="rank-pill rank-${escapeHtml(p.rank_tier || "bronze")}">${escapeHtml(p.rank_label)}</span>`
+              : "";
+            const shopTitle = p.equipped_title_label
+              ? ` <span class="shop-title-chip">${escapeHtml(p.equipped_title_label)}</span>`
+              : "";
+            const nameCls = [p.equipped_color || "", p.equipped_frame || ""].filter(Boolean).join(" ");
             return `
               <tr class="${highlight}">
                 <td>${medal(p.rank)}</td>
-                <td><strong>${escapeHtml(p.username)}</strong>${badge}</td>
+                <td><strong class="${escapeHtml(nameCls)}">${escapeHtml(p.username)}</strong>${rankChip}${shopTitle}${badge}</td>
                 <td><span class="gold bold">${p.score}</span></td>
                 <td><span class="badge badge-points">✖️➗ ${p.math_points ?? 0}</span></td>
                 <td class="emerald bold">${p.correct_count}</td>
