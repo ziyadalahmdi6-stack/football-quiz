@@ -244,7 +244,7 @@ app.config["SEND_FILE_MAX_AGE_DEFAULT"] = 0
 app.config["PERMANENT_SESSION_LIFETIME"] = timedelta(days=365)
 app.config["SESSION_REFRESH_EACH_REQUEST"] = True
 ASSET_VERSION = str(int(time.time()))
-APP_VERSION = "v3.1 (2026-12-05)"
+APP_VERSION = "v3.2 (2026-12-06)"
 REMEMBER_COOKIE_NAME = "lamma_accounts"
 MAX_SAVED_DEVICE_ACCOUNTS = 12
 
@@ -511,6 +511,17 @@ def init_db():
                 team_id INTEGER,
                 message TEXT NOT NULL DEFAULT '',
                 created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            );
+
+            CREATE TABLE IF NOT EXISTS direct_messages (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                sender_id INTEGER NOT NULL,
+                receiver_id INTEGER NOT NULL,
+                body TEXT NOT NULL,
+                is_read INTEGER NOT NULL DEFAULT 0,
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                FOREIGN KEY(sender_id) REFERENCES users(id) ON DELETE CASCADE,
+                FOREIGN KEY(receiver_id) REFERENCES users(id) ON DELETE CASCADE
             );
 
             CREATE TABLE IF NOT EXISTS questions (
@@ -3921,6 +3932,159 @@ def _is_port_listening(port: int) -> bool:
             return True
     except OSError:
         return False
+
+
+# ---------------------------------------------------------------------------
+# 1-on-1 Direct Messaging (دردشة خاصة + إشعار الجرس + شارة خارج التطبيق)
+# ---------------------------------------------------------------------------
+@app.route("/chat")
+def direct_chat_page():
+    if not g.user:
+        return redirect(url_for("login"))
+    other_id = request.args.get("with", type=int)
+    return render_template("chat.html", initial_other_id=other_id)
+
+
+@app.route("/api/dm/unread")
+def api_dm_unread():
+    if not g.user:
+        return jsonify({"unread": 0, "latest": None})
+    uid = int(g.user["id"])
+    db = get_db()
+    cnt_row = db.execute(
+        "SELECT COUNT(*) AS c FROM direct_messages WHERE receiver_id = ? AND is_read = 0",
+        (uid,),
+    ).fetchone()
+    unread = int(cnt_row["c"]) if cnt_row else 0
+    latest_row = db.execute(
+        """
+        SELECT dm.id, dm.sender_id, dm.body, dm.created_at, u.username AS sender_name
+        FROM direct_messages dm
+        JOIN users u ON u.id = dm.sender_id
+        WHERE dm.receiver_id = ? AND dm.is_read = 0
+        ORDER BY dm.id DESC
+        LIMIT 1
+        """,
+        (uid,),
+    ).fetchone()
+    latest = None
+    if latest_row:
+        latest = {
+            "id": int(latest_row["id"]),
+            "sender_id": int(latest_row["sender_id"]),
+            "sender_name": latest_row["sender_name"],
+            "body": latest_row["body"],
+            "created_at": str(latest_row["created_at"]),
+        }
+    return jsonify({"unread": unread, "latest": latest})
+
+
+@app.route("/api/dm/contacts")
+def api_dm_contacts():
+    if not g.user:
+        return jsonify({"error": "يرجى تسجيل الدخول أولاً."}), 401
+    uid = int(g.user["id"])
+    db = get_db()
+    users = db.execute(
+        "SELECT id, username FROM users WHERE id != ? ORDER BY username COLLATE NOCASE ASC",
+        (uid,),
+    ).fetchall()
+    unread_rows = db.execute(
+        "SELECT sender_id, COUNT(*) AS c FROM direct_messages WHERE receiver_id = ? AND is_read = 0 GROUP BY sender_id",
+        (uid,),
+    ).fetchall()
+    unread_map = {int(r["sender_id"]): int(r["c"]) for r in unread_rows}
+    last_rows = db.execute(
+        """
+        SELECT CASE WHEN sender_id = ? THEN receiver_id ELSE sender_id END AS other_id,
+               body, id
+        FROM direct_messages
+        WHERE sender_id = ? OR receiver_id = ?
+        ORDER BY id DESC
+        """,
+        (uid, uid, uid),
+    ).fetchall()
+    last_map = {}
+    for r in last_rows:
+        oid = int(r["other_id"])
+        if oid not in last_map:
+            last_map[oid] = {"body": r["body"], "id": int(r["id"])}
+    contacts = []
+    for u in users:
+        oid = int(u["id"])
+        last = last_map.get(oid)
+        contacts.append(
+            {
+                "id": oid,
+                "username": u["username"],
+                "unread": unread_map.get(oid, 0),
+                "last_body": (last["body"][:42] if last else ""),
+                "last_id": (last["id"] if last else 0),
+            }
+        )
+    contacts.sort(key=lambda c: (-c["unread"], -c["last_id"], c["username"].lower()))
+    return jsonify({"contacts": contacts})
+
+
+@app.route("/api/dm/messages/<int:other_id>")
+def api_dm_messages(other_id):
+    if not g.user:
+        return jsonify({"error": "يرجى تسجيل الدخول أولاً."}), 401
+    uid = int(g.user["id"])
+    db = get_db()
+    other = db.execute("SELECT id, username FROM users WHERE id = ?", (other_id,)).fetchone()
+    if not other:
+        return jsonify({"error": "اللاعب غير موجود."}), 404
+    db.execute(
+        "UPDATE direct_messages SET is_read = 1 WHERE sender_id = ? AND receiver_id = ? AND is_read = 0",
+        (other_id, uid),
+    )
+    db.commit()
+    rows = db.execute(
+        """
+        SELECT id, sender_id, receiver_id, body, is_read, created_at
+        FROM direct_messages
+        WHERE (sender_id = ? AND receiver_id = ?) OR (sender_id = ? AND receiver_id = ?)
+        ORDER BY id ASC
+        LIMIT 120
+        """,
+        (uid, other_id, other_id, uid),
+    ).fetchall()
+    msgs = [
+        {
+            "id": int(r["id"]),
+            "sender_id": int(r["sender_id"]),
+            "is_mine": int(r["sender_id"]) == uid,
+            "body": r["body"],
+            "created_at": str(r["created_at"]),
+        }
+        for r in rows
+    ]
+    return jsonify({"other": {"id": int(other["id"]), "username": other["username"]}, "messages": msgs})
+
+
+@app.route("/api/dm/send", methods=["POST"])
+def api_dm_send():
+    if not g.user:
+        return jsonify({"error": "يرجى تسجيل الدخول أولاً."}), 401
+    uid = int(g.user["id"])
+    data = request.get_json(silent=True) or {}
+    to_id = data.get("to_user_id")
+    body = str(data.get("body") or "").strip()[:500]
+    if not isinstance(to_id, int) or to_id == uid:
+        return jsonify({"error": "اختر صديقاً صالحاً للمراسلة."}), 400
+    if not body:
+        return jsonify({"error": "اكتب رسالة قبل الإرسال."}), 400
+    db = get_db()
+    other = db.execute("SELECT id FROM users WHERE id = ?", (to_id,)).fetchone()
+    if not other:
+        return jsonify({"error": "اللاعب غير موجود."}), 404
+    cur = db.execute(
+        "INSERT INTO direct_messages (sender_id, receiver_id, body, is_read) VALUES (?, ?, ?, 0)",
+        (uid, to_id, body),
+    )
+    db.commit()
+    return jsonify({"ok": True, "id": cur.lastrowid})
 
 
 def main():

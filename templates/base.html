@@ -24,6 +24,7 @@
 
   {% if g.user %}
   <div id="global-invite-bar" class="global-invite-bar hidden" role="alert" aria-live="polite"></div>
+  <div id="dm-toast-bar" class="dm-toast-bar hidden" role="status" aria-live="polite"></div>
   {% if is_admin_user %}
   <div id="admin-support-toast-bar" class="admin-support-toast-bar hidden" role="status" aria-live="polite"></div>
   {% endif %}
@@ -72,6 +73,9 @@
           <a href="{{ url_for('admin_dashboard') }}" class="nav-link {% if request.endpoint in ('admin_dashboard', 'admin_login') %}active{% endif %}">🛡️ Admin</a>
         {% endif %}
         {% if g.user %}
+          <a href="{{ url_for('direct_chat_page') }}" id="dm-bell-btn" class="dm-bell-btn {% if request.endpoint == 'direct_chat_page' %}active{% endif %}" title="الدردشة الخاصة والإشعارات">
+            🔔<span id="dm-bell-badge" class="dm-bell-badge hidden">0</span>
+          </a>
           <a href="{{ url_for('support_page') }}" class="user-pill" style="text-decoration:none;" title="الإعدادات وتبديل الحساب">
             👤 {{ g.user['username'] }}{% if my_role_badge %} <span class="role-chip {{ 'role-gold' if my_role_is_gold else 'role-mod' }}">{{ my_role_badge }}</span>{% endif %}
           </a>
@@ -239,6 +243,71 @@
 
       checkSupport();
       setInterval(checkSupport, 5000);
+    })();
+  </script>
+  {% endif %}
+  {% if g.user %}
+  <script>
+    (function () {
+      const badgeEl = document.getElementById("dm-bell-badge");
+      const toastEl = document.getElementById("dm-toast-bar");
+      const baseTitle = document.title.replace(/^\(\d+\)\s*/, "");
+      let lastNotifiedId = 0;
+      let toastTimer = null;
+
+      function esc(s) {
+        return String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+      }
+
+      async function refreshDmBell() {
+        try {
+          const res = await fetch("/api/dm/unread");
+          if (!res.ok) return;
+          const data = await res.json();
+          const count = parseInt(data.unread || 0, 10);
+
+          if (badgeEl) {
+            if (count > 0) {
+              badgeEl.textContent = count > 99 ? "99+" : String(count);
+              badgeEl.classList.remove("hidden");
+            } else {
+              badgeEl.classList.add("hidden");
+            }
+          }
+
+          // App Icon Badge outside the app (PWA / Android / iOS / Windows)
+          try {
+            if ("setAppBadge" in navigator) {
+              if (count > 0) navigator.setAppBadge(count);
+              else if ("clearAppBadge" in navigator) navigator.clearAppBadge();
+            }
+          } catch (_) {}
+
+          document.title = count > 0 ? `(${count}) ${baseTitle}` : baseTitle;
+
+          const latest = data.latest;
+          if (
+            latest &&
+            latest.id > lastNotifiedId &&
+            window.location.pathname !== "/chat"
+          ) {
+            if (lastNotifiedId !== 0 && toastEl) {
+              toastEl.innerHTML = `
+                <span>🔔 رسالة جديدة من <strong>${esc(latest.sender_name)}</strong>: ${esc(latest.body).slice(0, 60)}</span>
+                <a href="/chat?with=${latest.sender_id}" class="btn btn-primary btn-xs">رد 💬</a>
+              `;
+              toastEl.classList.remove("hidden");
+              clearTimeout(toastTimer);
+              toastTimer = setTimeout(() => toastEl.classList.add("hidden"), 5500);
+            }
+            lastNotifiedId = latest.id;
+          }
+        } catch (_) {}
+      }
+
+      window.refreshDmBell = refreshDmBell;
+      refreshDmBell();
+      setInterval(refreshDmBell, 4000);
     })();
   </script>
   {% endif %}

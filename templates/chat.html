@@ -1,0 +1,149 @@
+{% extends "base.html" %}
+{% block title %}💬 الدردشة الخاصة - لمّة الأبطال{% endblock %}
+
+{% block content %}
+<section class="dm-shell">
+  <aside class="card dm-contacts-panel">
+    <div class="section-head" style="margin-bottom:0.6rem;">
+      <h2>💬 الأصدقاء</h2>
+      <button type="button" id="dm-refresh-contacts" class="btn btn-outline btn-xs">🔄</button>
+    </div>
+    <input type="text" id="dm-search-input" placeholder="🔍 ابحث عن اسم لاعب..." class="dm-search-input" />
+    <div id="dm-contacts-list" class="dm-contacts-list">
+      <div class="muted small-note">جاري تحميل قائمة اللاعبين...</div>
+    </div>
+  </aside>
+
+  <section class="card dm-thread-panel">
+    <div id="dm-thread-head" class="dm-thread-head">
+      <h2 id="dm-active-name">اختر صديقاً لبدء الدردشة</h2>
+    </div>
+    <div id="dm-messages-box" class="dm-messages-box">
+      <div class="muted small-note" style="text-align:center; margin-top:2rem;">
+        💬 اختر أي لاعب من القائمة لبدء محادثة خاصة 1 ضد 1.
+      </div>
+    </div>
+    <form id="dm-send-form" class="dm-send-form hidden">
+      <input type="text" id="dm-msg-input" placeholder="اكتب رسالتك هنا..." maxlength="500" autocomplete="off" required />
+      <button type="submit" class="btn btn-primary">إرسال ✈️</button>
+    </form>
+  </section>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+  const initialOtherId = {{ initial_other_id if initial_other_id else 'null' }};
+  const contactsListEl = document.getElementById("dm-contacts-list");
+  const searchInput = document.getElementById("dm-search-input");
+  const refreshBtn = document.getElementById("dm-refresh-contacts");
+  const activeNameEl = document.getElementById("dm-active-name");
+  const messagesBox = document.getElementById("dm-messages-box");
+  const sendForm = document.getElementById("dm-send-form");
+  const msgInput = document.getElementById("dm-msg-input");
+
+  let allContacts = [];
+  let activeOtherId = initialOtherId;
+  let lastMsgKey = "";
+
+  function esc(s) {
+    return String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  }
+
+  function renderContacts() {
+    const q = (searchInput.value || "").trim().toLowerCase();
+    const list = allContacts.filter((c) => !q || c.username.toLowerCase().includes(q));
+    if (!list.length) {
+      contactsListEl.innerHTML = '<div class="muted small-note">لا يوجد لاعبون مطابقون.</div>';
+      return;
+    }
+    contactsListEl.innerHTML = list.map((c) => `
+      <button type="button" class="dm-contact-item ${c.id === activeOtherId ? "active" : ""}" data-id="${c.id}">
+        <div class="dm-contact-main">
+          <strong>👤 ${esc(c.username)}</strong>
+          ${c.last_body ? `<span class="dm-contact-preview">${esc(c.last_body)}</span>` : ""}
+        </div>
+        ${c.unread > 0 ? `<span class="dm-unread-pill">${c.unread}</span>` : ""}
+      </button>
+    `).join("");
+  }
+
+  async function loadContacts() {
+    try {
+      const res = await fetch("/api/dm/contacts");
+      if (!res.ok) return;
+      const data = await res.json();
+      allContacts = data.contacts || [];
+      renderContacts();
+    } catch (_) {}
+  }
+
+  async function loadMessages(forceScroll) {
+    if (!activeOtherId) return;
+    try {
+      const res = await fetch(`/api/dm/messages/${activeOtherId}`);
+      if (!res.ok) return;
+      const data = await res.json();
+      activeNameEl.textContent = `👤 ${data.other.username}`;
+      sendForm.classList.remove("hidden");
+      const msgs = data.messages || [];
+      const key = JSON.stringify(msgs.map((m) => m.id));
+      if (key !== lastMsgKey || forceScroll) {
+        lastMsgKey = key;
+        if (!msgs.length) {
+          messagesBox.innerHTML = '<div class="muted small-note" style="text-align:center; margin-top:2rem;">لا توجد رسائل بعد — ابدأ المحادثة الآن! 👋</div>';
+        } else {
+          messagesBox.innerHTML = msgs.map((m) => `
+            <div class="dm-bubble ${m.is_mine ? "is-mine" : "is-theirs"}">
+              <div class="dm-bubble-body">${esc(m.body)}</div>
+              <div class="dm-bubble-time">${esc((m.created_at || "").slice(11, 16))}</div>
+            </div>
+          `).join("");
+        }
+        messagesBox.scrollTop = messagesBox.scrollHeight;
+      }
+      if (window.refreshDmBell) window.refreshDmBell();
+    } catch (_) {}
+  }
+
+  contactsListEl.addEventListener("click", (e) => {
+    const btn = e.target.closest(".dm-contact-item");
+    if (!btn) return;
+    activeOtherId = parseInt(btn.dataset.id, 10);
+    lastMsgKey = "";
+    renderContacts();
+    loadMessages(true);
+    loadContacts();
+  });
+
+  sendForm.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const body = (msgInput.value || "").trim();
+    if (!body || !activeOtherId) return;
+    msgInput.value = "";
+    try {
+      const res = await fetch("/api/dm/send", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ to_user_id: activeOtherId, body }),
+      });
+      if (res.ok) {
+        await loadMessages(true);
+        await loadContacts();
+      }
+    } catch (_) {}
+  });
+
+  searchInput.addEventListener("input", renderContacts);
+  refreshBtn.addEventListener("click", loadContacts);
+
+  loadContacts();
+  if (activeOtherId) loadMessages(true);
+  setInterval(() => {
+    loadContacts();
+    if (activeOtherId) loadMessages(false);
+  }, 3000);
+})();
+</script>
+{% endblock %}
