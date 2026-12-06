@@ -244,7 +244,7 @@ app.config["SEND_FILE_MAX_AGE_DEFAULT"] = 0
 app.config["PERMANENT_SESSION_LIFETIME"] = timedelta(days=365)
 app.config["SESSION_REFRESH_EACH_REQUEST"] = True
 ASSET_VERSION = str(int(time.time()))
-APP_VERSION = "v3.4 (2026-12-06)"
+APP_VERSION = "v3.5 (2026-12-06)"
 REMEMBER_COOKIE_NAME = "lamma_accounts"
 MAX_SAVED_DEVICE_ACCOUNTS = 12
 
@@ -1590,6 +1590,54 @@ def support_page():
 
         if g.user is not None:
             user = db.execute("SELECT * FROM users WHERE id = ?", (g.user["id"],)).fetchone()
+            if act == "update_username":
+                new_name = " ".join((request.form.get("new_username") or "").split())
+                if len(new_name) < 2 or len(new_name) > 28:
+                    flash("يجب أن يكون الاسم بين حرفين و28 حرفاً.", "error")
+                    return redirect(url_for("support_page"))
+                new_lower = new_name.lower()
+                if new_lower == user["username_lower"] and new_name == user["username"]:
+                    flash("الاسم لم يتغير.", "info")
+                    return redirect(url_for("support_page"))
+                if new_lower == ADMIN_OWNER_USERNAME.lower() and user["username_lower"] != ADMIN_OWNER_USERNAME.lower():
+                    flash("لا يمكن استخدام هذا الاسم المحجوز.", "error")
+                    return redirect(url_for("support_page"))
+                if has_forbidden_supervisor_word(new_name) and not is_privileged_username(user["username_lower"]):
+                    flash("لا يمكن استخدام كلمة «مشرف» داخل اسم اللاعب.", "error")
+                    return redirect(url_for("support_page"))
+                exists = db.execute(
+                    "SELECT id FROM users WHERE username_lower = ? AND id != ?",
+                    (new_lower, user["id"]),
+                ).fetchone()
+                if exists:
+                    flash("⚠️ هذا الاسم مستخدم بالفعل، اختر اسماً آخر.", "error")
+                    return redirect(url_for("support_page"))
+                old_lower = user["username_lower"]
+                db.execute(
+                    "UPDATE users SET username = ?, username_lower = ? WHERE id = ?",
+                    (new_name, new_lower, user["id"]),
+                )
+                # Preserve supervisor/privileged lists if username was listed there
+                sup_list = get_supervisor_usernames()
+                if any(u.lower() == old_lower for u in sup_list):
+                    sup_list = [new_name if u.lower() == old_lower else u for u in sup_list]
+                    db.execute(
+                        "INSERT OR REPLACE INTO settings (key, value) VALUES ('supervisor_usernames', ?)",
+                        (json.dumps(sup_list, ensure_ascii=False),),
+                    )
+                priv_list = get_privileged_entries()
+                if any(e["username"].lower() == old_lower for e in priv_list):
+                    for e in priv_list:
+                        if e["username"].lower() == old_lower:
+                            e["username"] = new_name
+                    db.execute(
+                        "INSERT OR REPLACE INTO settings (key, value) VALUES ('privileged_usernames', ?)",
+                        (json.dumps(priv_list, ensure_ascii=False),),
+                    )
+                db.commit()
+                flash(f"✅ تم تعديل اسمك بنجاح إلى «{new_name}»!", "success")
+                return redirect(url_for("support_page"))
+
             if act == "update_email":
                 new_email = (request.form.get("email") or "").strip().lower()
                 if not EMAIL_RE.match(new_email):

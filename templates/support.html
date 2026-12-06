@@ -158,7 +158,18 @@
   </section>
 
   <section class="card">
-    <h2>📧 البريد الإلكتروني والدعم الفني</h2>
+    <h2>✏️ تعديل اسم اللاعب والبريد</h2>
+    <form method="POST" action="{{ url_for('support_page') }}" class="form-stack">
+      <input type="hidden" name="action" value="update_username">
+      <div class="form-group">
+        <label for="sup-username">اسمك في التطبيق (يظهر للجميع في الألعاب والمتصدرين)</label>
+        <input type="text" id="sup-username" name="new_username" value="{{ user_info['username'] }}" minlength="2" maxlength="28" required>
+      </div>
+      <button type="submit" class="btn btn-primary btn-block">💾 حفظ الاسم الجديد</button>
+    </form>
+
+    <hr class="divider">
+
     <form method="POST" action="{{ url_for('support_page') }}" class="form-stack">
       <input type="hidden" name="action" value="update_email">
       <div class="form-group">
