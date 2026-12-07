@@ -5277,21 +5277,29 @@ button, a, .play-card, .bs-cell, .mg-mine-cell, .mg-mem-card, .mg-big-btn, .jk-n
 }
 .dm-toast-bar {
   position: fixed;
-  top: 72px;
+  top: 14px;
   left: 50%;
   transform: translateX(-50%);
-  z-index: 9999;
+  z-index: 10050;
   display: flex;
   align-items: center;
+  justify-content: space-between;
   gap: 0.75rem;
-  background: rgba(15, 23, 42, 0.96);
-  border: 1.5px solid #facc15;
+  background: linear-gradient(135deg, rgba(15, 23, 42, 0.97), rgba(6, 78, 59, 0.94));
+  border: 2px solid #facc15;
   color: #f8fafc;
-  padding: 0.65rem 1rem;
-  border-radius: 14px;
-  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.55);
-  max-width: 92vw;
+  padding: 0.7rem 1rem;
+  border-radius: 16px;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.65), 0 0 18px rgba(250, 204, 21, 0.3);
+  max-width: 94vw;
+  animation: dmSlideDown 0.32s cubic-bezier(0.22, 1, 0.36, 1);
 }
+@keyframes dmSlideDown {
+  from { transform: translate(-50%, -24px); opacity: 0; }
+  to { transform: translate(-50%, 0); opacity: 1; }
+}
+.dm-toast-text { font-size: 0.92rem; line-height: 1.4; }
+.dm-toast-actions { display: flex; align-items: center; gap: 0.4rem; flex-shrink: 0; }
 .dm-shell {
   display: grid;
   grid-template-columns: 290px minmax(0, 1fr);
@@ -5499,30 +5507,27 @@ button, a, .play-card, .bs-cell, .mg-mine-cell, .mg-mem-card, .mg-big-btn, .jk-n
   from { transform: translateY(-8px) scale(0.95); opacity: 0; }
   to { transform: translateY(0) scale(1); opacity: 1; }
 }
-.auc-showcase-img {
+.auc-tier-pill.is-basic { background: rgba(148, 163, 184, 0.2); color: #e2e8f0; border: 1px solid rgba(148, 163, 184, 0.45); }
+.auc-tier-pill.is-mid { background: rgba(56, 189, 248, 0.22); color: #7dd3fc; border: 1px solid rgba(56, 189, 248, 0.55); }
+.auc-tier-pill.is-pro { background: linear-gradient(135deg, rgba(245, 158, 11, 0.3), rgba(168, 85, 247, 0.3)); color: #fde047; border: 1px solid #facc15; }
+.auc-scene-wrap {
+  position: relative;
+  width: 100%;
+  border-radius: 14px;
+  overflow: hidden;
+  border: 1px solid rgba(148, 163, 184, 0.32);
+  background: #0f172a;
+}
+.auc-room-svg {
+  width: 100%;
+  height: auto;
   display: block;
-  margin: 0.35rem auto 0.5rem;
-  width: 140px;
-  height: 120px;
-  object-fit: contain;
-  filter: drop-shadow(0 10px 22px rgba(56, 189, 248, 0.35));
 }
 .auc-room-stage {
   position: relative;
   width: 100%;
-  aspect-ratio: 4 / 3;
-  border-radius: 14px;
-  overflow: hidden;
-  border: 1px solid rgba(148, 163, 184, 0.35);
-  background: #0f172a;
-}
-.auc-room-bg {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  z-index: 1;
+  aspect-ratio: 16 / 10;
+  background: radial-gradient(circle at center, rgba(30, 41, 59, 0.9), rgba(15, 23, 42, 0.95));
 }
 .auc-room-empty-pill {
   position: absolute;
@@ -5532,32 +5537,12 @@ button, a, .play-card, .bs-cell, .mg-mine-cell, .mg-mem-card, .mg-big-btn, .jk-n
   z-index: 6;
   padding: 0.35rem 0.85rem;
   border-radius: 999px;
-  background: rgba(15, 23, 42, 0.8);
+  background: rgba(15, 23, 42, 0.85);
   border: 1px solid rgba(148, 163, 184, 0.45);
   color: #cbd5e1;
   font-size: 0.82rem;
   font-weight: 700;
   white-space: nowrap;
-}
-.auc-room-piece {
-  position: absolute;
-  object-fit: contain;
-  pointer-events: none;
-  filter: drop-shadow(0 8px 14px rgba(0, 0, 0, 0.65));
-  animation: aucPiecePop 0.4s cubic-bezier(0.22, 1, 0.36, 1);
-}
-@keyframes aucPiecePop {
-  from { transform: scale(0.65); opacity: 0; }
-  to { transform: scale(1); opacity: 1; }
-}
-.auc-room-piece.slot-decor { left: 26%; top: 13%; width: 32%; height: 24%; z-index: 2; }
-.auc-room-piece.slot-desk { left: 16%; bottom: 13%; width: 68%; height: 39%; z-index: 3; }
-.auc-room-piece.slot-monitor { left: 31%; bottom: 42%; width: 36%; height: 25%; z-index: 4; }
-.auc-room-piece.slot-pc_tower { right: 15%; bottom: 42%; width: 17%; height: 24%; z-index: 4; }
-.auc-room-piece.slot-peripherals { left: 32%; bottom: 32%; width: 30%; height: 15%; z-index: 5; }
-.auc-room-piece.slot-chair { left: 35%; bottom: 4%; width: 30%; height: 35%; z-index: 6; }
-.auc-room-piece.is-free-piece {
-  filter: drop-shadow(0 6px 10px rgba(245, 158, 11, 0.35));
 }
 .auc-showroom-items {
   position: absolute;
