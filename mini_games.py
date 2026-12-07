@@ -12,211 +12,230 @@ import random
 MINI_GAME_TYPES = {"rps", "connect4", "memory", "mines", "quiz_duel", "auction"}
 
 AUCTION_CATEGORY_LABELS = {
-    "pc": "🖥️ سيت أب قيمنق كامل (غرفة كاملة)",
-    "cars": "🚗 سيارات فاخرة",
-    "houses": "🏠 بيوت وعقارات",
+    "pc": "🖥️ سيت أب قيمنق كامل",
+    "cars": "🏎️ تعديل سيارة في الشارع",
+    "houses": "🏢 تأثيث شقة كاملة",
     "mixed": "🎁 مزاد مختلط",
 }
 
 DEFAULT_FREE_POOL = [
-    {"icon": "📦", "name": "كرتون هدية متواضع", "value": 5, "tier": "junk"},
-    {"icon": "🎁", "name": "قطعة عادية مجانية", "value": 9, "tier": "basic"},
-    {"icon": "✨", "name": "قطعة جيدة مجانية", "value": 14, "tier": "mid"},
+    {"icon": "📦", "name": "قطعة متواضعة مجانية", "value": 6, "tier": "junk"},
+    {"icon": "🎁", "name": "قطعة عادية مجانية", "value": 12, "tier": "basic"},
+    {"icon": "✨", "name": "قطعة جيدة مجانية", "value": 18, "tier": "mid"},
 ]
 
-AUCTION_CATALOG = {
-    "cars": [
+AUCTION_SLOT_POOLS = {
+    "pc": [
         {
-            "icon": "🏎️", "name": "بورش 911 GT3", "hint": "سيارة سباق ألمانية نادرة جداً", "value": 58,
+            "slot": "desk",
+            "variants": [
+                {"tier": "basic", "icon": "🪵", "name": "1️⃣ طاولة خشب بسيطة", "hint": "نبدأ بالطاولة أولاً! طاولة خشبية عملية للبدء", "value": 14},
+                {"tier": "mid", "icon": "🪑", "name": "1️⃣ طاولة مكتب عصرية واسعة", "hint": "نبدأ بالطاولة أولاً! سطح أنيق مع تنظيم أسلاك", "value": 26},
+                {"tier": "pro", "icon": "✨", "name": "1️⃣ طاولة قيمنق RGB فاخرة", "hint": "نبدأ بالطاولة أولاً! سطح كاربون بإضاءة RGB كاملة", "value": 46},
+            ],
             "free_pool": [
-                {"icon": "🚲", "name": "سيكل هوائي قديم", "value": 5, "tier": "junk"},
-                {"icon": "🛵", "name": "دباب توصيل متواضع", "value": 10, "tier": "basic"},
-                {"icon": "🚗", "name": "سيارة صغيرة مستعملة", "value": 16, "tier": "mid"},
+                {"icon": "📦", "name": "كرتون مقوّى بدل طاولة", "value": 6, "tier": "junk"},
+                {"icon": "🪑", "name": "طاولة بلاستيك متواضعة", "value": 12, "tier": "basic"},
+                {"icon": "🪵", "name": "طاولة خشب جيدة", "value": 19, "tier": "mid"},
             ],
         },
         {
-            "icon": "🚙", "name": "جي كلاس AMG", "hint": "مرسيدس فاخرة محبوبة للمدينة والبر", "value": 52,
+            "slot": "chair",
+            "variants": [
+                {"tier": "basic", "icon": "🪑", "name": "2️⃣ كرسي مكتب عادي", "hint": "كرسي دوّار بسيط يفي بالغرض", "value": 12},
+                {"tier": "mid", "icon": "🛋️", "name": "2️⃣ كرسي شبك مريح للظهر", "hint": "دعم ممتاز للرقبة والظهر لساعات طويلة", "value": 24},
+                {"tier": "pro", "icon": "🏎️", "name": "2️⃣ كرسي قيمنق جلدي احترافي", "hint": "وسادات فخمة وإمالة 180 درجة", "value": 42},
+            ],
             "free_pool": [
-                {"icon": "🛹", "name": "سكيت بورد خشبي", "value": 4, "tier": "junk"},
-                {"icon": "🛵", "name": "سكوتر كهربائي بسيط", "value": 10, "tier": "basic"},
-                {"icon": "🚙", "name": "جيب قديم عملي", "value": 16, "tier": "mid"},
+                {"icon": "🪑", "name": "كرسي حديقة بلاستيك", "value": 6, "tier": "junk"},
+                {"icon": "🛋️", "name": "كرسي قماش عادي", "value": 12, "tier": "basic"},
+                {"icon": "💺", "name": "كرسي مكتب مريح", "value": 18, "tier": "mid"},
             ],
         },
         {
-            "icon": "🚘", "name": "كامري فل كامل", "hint": "عملية وتعيش معك سنين طويلة", "value": 24,
+            "slot": "monitor",
+            "variants": [
+                {"tier": "basic", "icon": "🖥️", "name": "3️⃣ شاشة 24 بوصة عادية", "hint": "دقة HD مناسبة للألعاب الخفيفة", "value": 16},
+                {"tier": "mid", "icon": "🖥️", "name": "3️⃣ شاشة 144Hz سريعة", "hint": "استجابة 1ms وألوان IPS جميلة", "value": 30},
+                {"tier": "pro", "icon": "🌈", "name": "3️⃣ شاشة OLED منحنية 240Hz", "hint": "شاشة ستريمر فخمة بألوان خيالية", "value": 50},
+            ],
             "free_pool": [
-                {"icon": "🚲", "name": "دراجة أطفال", "value": 4, "tier": "junk"},
-                {"icon": "🚗", "name": "سيارة اقتصادية قديمة", "value": 11, "tier": "basic"},
-                {"icon": "🚕", "name": "سيدان متوسطة مجانية", "value": 15, "tier": "mid"},
+                {"icon": "📺", "name": "تلفزيون قديم مربع", "value": 6, "tier": "junk"},
+                {"icon": "🖥️", "name": "شاشة مكتب 60Hz", "value": 13, "tier": "basic"},
+                {"icon": "🖥️", "name": "شاشة IPS جيدة", "value": 21, "tier": "mid"},
             ],
         },
         {
-            "icon": "🚗", "name": "لاندكروزر VXR", "hint": "ملك الصحراء والمقناص والرحلات", "value": 46,
+            "slot": "pc_tower",
+            "variants": [
+                {"tier": "basic", "icon": "💻", "name": "4️⃣ جهاز مكتبي عملي", "hint": "مواصفات اقتصادية لتشغيل الألعاب الخفيفة", "value": 18},
+                {"tier": "mid", "icon": "🖥️", "name": "4️⃣ بي سي ألعاب RTX 4060", "hint": "أداء قوي وممتاز لكل الألعاب الحديثة", "value": 34},
+                {"tier": "pro", "icon": "⚡", "name": "4️⃣ بي سي وحش RTX 4090 RGB", "hint": "تبريد مائي وكيس زجاجي مضيء بأعلى قوة", "value": 54},
+            ],
             "free_pool": [
-                {"icon": "🐪", "name": "جمل للرحلات", "value": 7, "tier": "basic"},
-                {"icon": "🛻", "name": "وانيت قديم", "value": 13, "tier": "mid"},
-                {"icon": "🚲", "name": "سيكل رملي", "value": 5, "tier": "junk"},
+                {"icon": "🧮", "name": "كمبيوتر قديم من 2008", "value": 7, "tier": "junk"},
+                {"icon": "💻", "name": "لابتوب مستعمل عملي", "value": 14, "tier": "basic"},
+                {"icon": "🖥️", "name": "بي سي متوسط نظيف", "value": 22, "tier": "mid"},
             ],
         },
         {
-            "icon": "🏎️", "name": "فيراري روما", "hint": "تحفة إيطالية بمحرك صاروخي", "value": 64,
+            "slot": "peripherals",
+            "variants": [
+                {"tier": "basic", "icon": "⌨️", "name": "5️⃣ طقم كيبورد وماوس سلكي", "hint": "أداء عملي وبسيط بدون إضاءة", "value": 12},
+                {"tier": "mid", "icon": "🎧", "name": "5️⃣ طقم قيمنق مضيء", "hint": "كيبورد وماوس ألعاب مع سماعة خفيفة", "value": 22},
+                {"tier": "pro", "icon": "🎮", "name": "5️⃣ كيبورد ميكانيكي + ماوس برو + سماعة", "hint": "أفضل طقم بطولات ومايك احترافي", "value": 36},
+            ],
             "free_pool": [
-                {"icon": "🛴", "name": "سكوتر يدوي", "value": 5, "tier": "junk"},
-                {"icon": "🏍️", "name": "دراجة نارية عادية", "value": 12, "tier": "basic"},
-                {"icon": "🚘", "name": "كوبيه مستعملة", "value": 17, "tier": "mid"},
+                {"icon": "🖱️", "name": "ماوس كورة قديم", "value": 5, "tier": "junk"},
+                {"icon": "⌨️", "name": "طقم مكتب سلكي", "value": 11, "tier": "basic"},
+                {"icon": "🎧", "name": "كيبورد وماوس قيمنق بسيط", "value": 17, "tier": "mid"},
             ],
         },
         {
-            "icon": "⚡", "name": "تسلا موديل S بليد", "hint": "كهربائية بتسارع خيالي", "value": 42,
-            "free_pool": [
-                {"icon": "🛴", "name": "سكوتر بشاحن بطيء", "value": 5, "tier": "junk"},
-                {"icon": "🛺", "name": "عربة قولف صغيرة", "value": 10, "tier": "basic"},
-                {"icon": "🔌", "name": "سيارة هجينة قديمة", "value": 15, "tier": "mid"},
+            "slot": "decor",
+            "variants": [
+                {"tier": "basic", "icon": "💡", "name": "6️⃣ إضاءة مكتب لطيفة", "hint": "أباجورة مكتب دافئة وبسيطة", "value": 11},
+                {"tier": "mid", "icon": "🪴", "name": "6️⃣ لوحات جدارية ونبتة ديكور", "hint": "ترتيب أنيق لزاوية الغرفة", "value": 20},
+                {"tier": "pro", "icon": "🌈", "name": "6️⃣ شريط ليد RGB + لوحات نيون", "hint": "جو ستريمر احترافي متكامل", "value": 32},
             ],
-        },
-        {
-            "icon": "🛻", "name": "فورد رابتر", "hint": "شاحنة جبارة للطرق الوعرة", "value": 36,
             "free_pool": [
-                {"icon": "🛞", "name": "كفر احتياطي فقط", "value": 4, "tier": "junk"},
-                {"icon": "🛵", "name": "دباب صحراوي صغير", "value": 10, "tier": "basic"},
-                {"icon": "🚐", "name": "فان عائلي قديم", "value": 14, "tier": "mid"},
-            ],
-        },
-        {
-            "icon": "🚕", "name": "بي إم دبليو M4", "hint": "سبورت أنيقة بأداء حلبات", "value": 48,
-            "free_pool": [
-                {"icon": "🚲", "name": "سيكل سباق قديم", "value": 6, "tier": "junk"},
-                {"icon": "🚗", "name": "هاتشباك متواضعة", "value": 11, "tier": "basic"},
-                {"icon": "🚘", "name": "سيدان رياضية قديمة", "value": 16, "tier": "mid"},
+                {"icon": "💡", "name": "لمبة صفراء معلقة", "value": 5, "tier": "junk"},
+                {"icon": "🖼️", "name": "بوستر ورقي بسيط", "value": 10, "tier": "basic"},
+                {"icon": "🪴", "name": "نبتة وإضاءة هادئة", "value": 16, "tier": "mid"},
             ],
         },
     ],
-    # ORDERED Full Gaming Setup: starts with Desk (الطاولة), then Chair, Monitor, PC, Peripherals, LED Decor
-    "pc": [
+    "cars": [
         {
-            "slot": "desk", "icon": "🪵", "name": "1️⃣ طاولة قيمنق RGB فاخرة",
-            "img": "/static/images/auction/setup_desk.png",
-            "hint": "نبدأ بالطاولة أولاً! سطح كاربون واسع مع إضاءة وحامل كوب", "value": 52, "tier": "pro",
+            "slot": "wheels",
+            "variants": [
+                {"tier": "basic", "icon": "🛞", "name": "1️⃣ جنوط ألمنيوم عادية", "hint": "ترقية عملية لعجلات السيارة على الشارع", "value": 14},
+                {"tier": "mid", "icon": "🏎️", "name": "1️⃣ جنوط سبورت سوداء", "hint": "إطارات عريضة بتحكم رياضي بالمنعطفات", "value": 26},
+                {"tier": "pro", "icon": "🔥", "name": "1️⃣ جنوط كاربون فايبر + كاليبر أحمر", "hint": "خفة وزن وأداء سباقات حلبات حقيقي", "value": 44},
+            ],
             "free_pool": [
-                {"icon": "📦", "name": "كرتون مقوّى بدل طاولة", "img": "/static/images/auction/free_desk.png", "value": 5, "tier": "junk"},
-                {"icon": "🪑", "name": "طاولة بلاستيك متواضعة", "img": "/static/images/auction/free_desk.png", "value": 10, "tier": "basic"},
-                {"icon": "🪵", "name": "طاولة خشب قديمة", "img": "/static/images/auction/free_desk.png", "value": 16, "tier": "mid"},
+                {"icon": "🛞", "name": "طيس بلاستيك قديمة", "value": 6, "tier": "junk"},
+                {"icon": "🛞", "name": "جنوط ستيل عادية", "value": 12, "tier": "basic"},
+                {"icon": "🏎️", "name": "جنوط سبورت متوسطة", "value": 19, "tier": "mid"},
             ],
         },
         {
-            "slot": "chair", "icon": "🪑", "name": "2️⃣ كرسي قيمنق جلدي احترافي",
-            "img": "/static/images/auction/setup_chair.png",
-            "hint": "مريح جداً مع وسادة ظهر ورأس وإمالة 180 درجة", "value": 44, "tier": "pro",
+            "slot": "paint",
+            "variants": [
+                {"tier": "basic", "icon": "🎨", "name": "2️⃣ بوية فضية لامعة", "hint": "رشّ بوية نظيفة وأنيقة للهيكل", "value": 14},
+                {"tier": "mid", "icon": "🚙", "name": "2️⃣ لون أزرق ميتاليك رياضي", "hint": "لمعة معدنية تلفت الأنظار في الشارع", "value": 28},
+                {"tier": "pro", "icon": "✨", "name": "2️⃣ تغليف ذهبي ونيون فاخر", "hint": "أفخم تغليف لسيارات السوبركار", "value": 46},
+            ],
             "free_pool": [
-                {"icon": "🪑", "name": "كرسي حديقة بلاستيك", "img": "/static/images/auction/free_chair.png", "value": 6, "tier": "junk"},
-                {"icon": "🪑", "name": "كرسي بلاستيك عادي", "img": "/static/images/auction/free_chair.png", "value": 9, "tier": "basic"},
-                {"icon": "🛋️", "name": "كرسي متواضع", "img": "/static/images/auction/free_chair.png", "value": 14, "tier": "mid"},
+                {"icon": "🧽", "name": "بوية مطفية باهتة", "value": 6, "tier": "junk"},
+                {"icon": "🎨", "name": "دهان عادي بسيط", "value": 12, "tier": "basic"},
+                {"icon": "🚘", "name": "تلميع وبوية جيدة", "value": 20, "tier": "mid"},
             ],
         },
         {
-            "slot": "monitor", "icon": "🖥️", "name": "3️⃣ شاشة OLED منحنية 240Hz",
-            "img": "/static/images/auction/setup_monitor.png",
-            "hint": "ألوان خيالية وسرعة استجابة 0.03ms لكل الألعاب", "value": 58, "tier": "pro",
+            "slot": "spoiler",
+            "variants": [
+                {"tier": "basic", "icon": "🏁", "name": "3️⃣ جناح خلفي صغير", "hint": "لمسة رياضية خفيفة في الخلف", "value": 12},
+                {"tier": "mid", "icon": "✈️", "name": "3️⃣ جناح سبورت عريض", "hint": "ثبات إضافي عند السرعات العالية", "value": 25},
+                {"tier": "pro", "icon": "🔥", "name": "3️⃣ جناح كاربون GT سباقات", "hint": "أيروديناميك سباقات احترافي بالكامل", "value": 42},
+            ],
             "free_pool": [
-                {"icon": "📺", "name": "تلفزيون قديم مربع", "img": "/static/images/auction/free_monitor.png", "value": 6, "tier": "junk"},
-                {"icon": "📺", "name": "شاشة قديمة جداً", "img": "/static/images/auction/free_monitor.png", "value": 10, "tier": "basic"},
-                {"icon": "🖥️", "name": "شاشة مكتب عادية", "img": "/static/images/auction/free_monitor.png", "value": 18, "tier": "mid"},
+                {"icon": "📏", "name": "بدون جناح (عادي)", "value": 5, "tier": "junk"},
+                {"icon": "🏁", "name": "شفة خلفية بسيطة", "value": 11, "tier": "basic"},
+                {"icon": "✈️", "name": "جناح رياضي جيد", "value": 18, "tier": "mid"},
             ],
         },
         {
-            "slot": "pc_tower", "icon": "⚡", "name": "4️⃣ كيس بي سي RTX 4090 مضيء RGB",
-            "img": "/static/images/auction/setup_pc.png",
-            "hint": "قلب السيت أب! معالج خارق وتبريد مائي وإضاءة مبهرة", "value": 68, "tier": "pro",
+            "slot": "lights",
+            "variants": [
+                {"tier": "basic", "icon": "💡", "name": "4️⃣ أنوار زينون أمامية", "hint": "إضاءة ليلية واضحة على الطريق", "value": 13},
+                {"tier": "mid", "icon": "🔦", "name": "4️⃣ أنوار ليد ماتريكس حادة", "hint": "مظهر عصري وإضاءة قوية جداً", "value": 24},
+                {"tier": "pro", "icon": "🌈", "name": "4️⃣ أنوار ليد + نيون تحت السيارة", "hint": "إضاءة أندرغلو أسفل السيارة مثل أفلام السباق!", "value": 40},
+            ],
             "free_pool": [
-                {"icon": "🧮", "name": "كمبيوتر بطيء من 2005", "img": "/static/images/auction/free_pc.png", "value": 6, "tier": "junk"},
-                {"icon": "💻", "name": "جهاز قديم مستعمل", "img": "/static/images/auction/free_pc.png", "value": 13, "tier": "basic"},
-                {"icon": "🖥️", "name": "جهاز مكتبي متوسط", "img": "/static/images/auction/free_pc.png", "value": 20, "tier": "mid"},
+                {"icon": "🕯️", "name": "أنوار صفراء قديمة", "value": 6, "tier": "junk"},
+                {"icon": "💡", "name": "أنوار هالوجين نظيفة", "value": 11, "tier": "basic"},
+                {"icon": "🔦", "name": "كشافات ليد متوسطة", "value": 18, "tier": "mid"},
             ],
         },
         {
-            "slot": "peripherals", "icon": "⌨️", "name": "5️⃣ كيبورد ميكانيكي + ماوس برو + سماعة",
-            "img": "/static/images/auction/setup_peripherals.png",
-            "hint": "طقم كامل احترافي ماوس لاسلكي وسماعة محيطية ومايك", "value": 38, "tier": "pro",
-            "free_pool": [
-                {"icon": "⌨️", "name": "كيبورد سلكي بزرين مكسورين", "img": "/static/images/auction/free_pc.png", "value": 4, "tier": "junk"},
-                {"icon": "🖱️", "name": "ماوس كورة قديم جداً", "img": "/static/images/auction/free_pc.png", "value": 8, "tier": "basic"},
-                {"icon": "🎧", "name": "طقم مكتب عادي سلكي", "img": "/static/images/auction/setup_peripherals.png", "value": 14, "tier": "mid"},
+            "slot": "engine",
+            "variants": [
+                {"tier": "basic", "icon": "🔧", "name": "5️⃣ فلتر رياضي وعادم نظيف", "hint": "تحسين بسيط في عزم المحرك", "value": 16},
+                {"tier": "mid", "icon": "💨", "name": "5️⃣ تيربو مزدوج وعادم رباعي", "hint": "تسارع قوي وصوت رياضي ممتع", "value": 32},
+                {"tier": "pro", "icon": "🚀", "name": "5️⃣ محرك V12 سوبرتشارجر ناري", "hint": "أقوى محرك مع لهب عادم وسرعة خيالية!", "value": 54},
             ],
-        },
-        {
-            "slot": "decor", "icon": "🌈", "name": "6️⃣ شريط ليد RGB + لوحات جدار + نبتة",
-            "img": "/static/images/auction/setup_decor.png",
-            "hint": "اللمسة الأخيرة لغرفة ستريمر فخمة في الزاوية!", "value": 34, "tier": "pro",
             "free_pool": [
-                {"icon": "💡", "name": "لمبة صفراء معلقة بسلك", "img": "/static/images/auction/free_monitor.png", "value": 4, "tier": "junk"},
-                {"icon": "🖼️", "name": "بوستر ورقي بسيط", "img": "/static/images/auction/setup_decor.png", "value": 8, "tier": "basic"},
-                {"icon": "🪴", "name": "نبتة خضراء وإضاءة هادئة", "img": "/static/images/auction/setup_decor.png", "value": 13, "tier": "mid"},
+                {"icon": "🐌", "name": "محرك 4 سلندر اقتصادي", "value": 7, "tier": "junk"},
+                {"icon": "🔧", "name": "تعديل عادم خفيف", "value": 13, "tier": "basic"},
+                {"icon": "💨", "name": "تيربو صغير عملي", "value": 22, "tier": "mid"},
             ],
         },
     ],
     "houses": [
         {
-            "icon": "🏰", "name": "قصر مطل على البحر", "hint": "مسبح خاص وحديقة وصالة سينما", "value": 72,
+            "slot": "bed",
+            "variants": [
+                {"tier": "basic", "icon": "🛏️", "name": "1️⃣ سرير فردي خشبي", "hint": "سرير عملي ومرتب لزاوية الشقة", "value": 15},
+                {"tier": "mid", "icon": "🛏️", "name": "1️⃣ سرير مزدوج مريح", "hint": "فرشة طبية ووسائد مريحة جداً", "value": 28},
+                {"tier": "pro", "icon": "👑", "name": "1️⃣ سرير فندقي ملكي فاخر", "hint": "تصميم 5 نجوم بإضاءة جانبية فخمة", "value": 48},
+            ],
             "free_pool": [
-                {"icon": "⛺", "name": "خيمة صغيرة بالبر", "value": 5, "tier": "junk"},
-                {"icon": "🚐", "name": "كرفان قديم متنقل", "value": 11, "tier": "basic"},
-                {"icon": "🏠", "name": "شقة صغيرة لطيفة", "value": 17, "tier": "mid"},
+                {"icon": "🛋️", "name": "مرتبة إسفنج أرضية", "value": 6, "tier": "junk"},
+                {"icon": "🛏️", "name": "سرير حديد بسيط", "value": 12, "tier": "basic"},
+                {"icon": "🛏️", "name": "سرير خشبي جيد", "value": 20, "tier": "mid"},
             ],
         },
         {
-            "icon": "🏡", "name": "فيلا مودرن بمسبح", "hint": "تصميم عصري وحوش واسع للجلسات", "value": 55,
+            "slot": "sofa",
+            "variants": [
+                {"tier": "basic", "icon": "🛋️", "name": "2️⃣ كنبة قماش بسيطة", "hint": "كنبة صغيرة ومريحة لاستقبال صديق", "value": 14},
+                {"tier": "mid", "icon": "🛋️", "name": "2️⃣ طقم كنب مودرن", "hint": "تصميم عصري أنيق بألوان هادئة", "value": 27},
+                {"tier": "pro", "icon": "✨", "name": "2️⃣ كنب جلدي فاخر + طاولة رخام", "hint": "صالة فخمة متكاملة داخل الشقة", "value": 46},
+            ],
             "free_pool": [
-                {"icon": "📦", "name": "عريش خشبي بسيط", "value": 5, "tier": "junk"},
-                {"icon": "🏡", "name": "ملحق خارجي صغير", "value": 12, "tier": "basic"},
-                {"icon": "🏘️", "name": "بيت شعبي مرتب", "value": 16, "tier": "mid"},
+                {"icon": "🪑", "name": "وسائد جلوس بسيطة", "value": 6, "tier": "junk"},
+                {"icon": "🛋️", "name": "كنبة قماش صغيرة", "value": 12, "tier": "basic"},
+                {"icon": "🛋️", "name": "كنبة صالة جيدة", "value": 19, "tier": "mid"},
             ],
         },
         {
-            "icon": "🏢", "name": "بنتهاوس بالدور 40", "hint": "إطلالة بانورامية على المدينة ليلاً", "value": 48,
+            "slot": "tv",
+            "variants": [
+                {"tier": "basic", "icon": "📺", "name": "3️⃣ تلفزيون 43 بوصة", "hint": "شاشة واضحة لمشاهدة المباريات", "value": 14},
+                {"tier": "mid", "icon": "📺", "name": "3️⃣ شاشة 65 بوصة 4K ذكية", "hint": "صورة فائقة الوضوح وتطبيقات البث", "value": 28},
+                {"tier": "pro", "icon": "🎬", "name": "3️⃣ سينما منزلية 85 بوصة + ساوندبار", "hint": "تجربة سينما حقيقية داخل شقتك!", "value": 50},
+            ],
             "free_pool": [
-                {"icon": "🪜", "name": "غرفة على السطح", "value": 6, "tier": "junk"},
-                {"icon": "🏠", "name": "استوديو صغير", "value": 11, "tier": "basic"},
-                {"icon": "🏢", "name": "شقة بالدور الثاني", "value": 16, "tier": "mid"},
+                {"icon": "📺", "name": "تلفزيون صغير قديم", "value": 6, "tier": "junk"},
+                {"icon": "📺", "name": "تلفزيون 32 بوصة عادي", "value": 12, "tier": "basic"},
+                {"icon": "📺", "name": "شاشة ذكية متوسطة", "value": 20, "tier": "mid"},
             ],
         },
         {
-            "icon": "⛺", "name": "مخيم واستراحة VIP", "hint": "ملحق شتوي ومجلس مشبّ وملعب صابوني", "value": 34,
+            "slot": "ac",
+            "variants": [
+                {"tier": "basic", "icon": "🌀", "name": "4️⃣ مروحة تبريد عمودية", "hint": "هواء منعش وبسيط للغرفة", "value": 11},
+                {"tier": "mid", "icon": "❄️", "name": "4️⃣ مكيف شباك بارد", "hint": "تبريد سريع وقوي للصيف", "value": 24},
+                {"tier": "pro", "icon": "❄️", "name": "4️⃣ مكيف سبليت إنفرتر ذكي", "hint": "هدوء تام وتبريد وتوزيع هواء مثالي", "value": 42},
+            ],
             "free_pool": [
-                {"icon": "🪵", "name": "جلسة حطب فقط", "value": 5, "tier": "junk"},
-                {"icon": "⛺", "name": "خيمة عمود واحد", "value": 10, "tier": "basic"},
-                {"icon": "🛋️", "name": "ديوانية صغيرة", "value": 15, "tier": "mid"},
+                {"icon": "🌬️", "name": "مروحة طاولة صغيرة", "value": 5, "tier": "junk"},
+                {"icon": "🌀", "name": "مروحة عمودية جيدة", "value": 11, "tier": "basic"},
+                {"icon": "❄️", "name": "مكيف صحراوي نظيف", "value": 18, "tier": "mid"},
             ],
         },
         {
-            "icon": "🏠", "name": "شقة ذكية مؤثثة", "hint": "كل شيء يتحكم فيه بالجوال", "value": 28,
-            "free_pool": [
-                {"icon": "🛏️", "name": "فرشة أرضية فقط", "value": 4, "tier": "junk"},
-                {"icon": "🏠", "name": "غرفة ومطبخ صغير", "value": 10, "tier": "basic"},
-                {"icon": "🏡", "name": "شقة عادية مجانية", "value": 15, "tier": "mid"},
+            "slot": "carpet",
+            "variants": [
+                {"tier": "basic", "icon": "🧶", "name": "5️⃣ سجادة أرضية بسيطة", "hint": "تغطي أرضية الشقة بشكل مرتب", "value": 11},
+                {"tier": "mid", "icon": "🪟", "name": "5️⃣ سجادة تركية وستائر أنيقة", "hint": "دفء وأناقة رائعة لأرضية الشقة", "value": 22},
+                {"tier": "pro", "icon": "💎", "name": "5️⃣ سجادة فخمة + نجفة كريستال", "hint": "لمسة القصور التي تكمل جمال الشقة!", "value": 38},
             ],
-        },
-        {
-            "icon": "🏝️", "name": "شاليه جزيرة خاصة", "hint": "مرسى قارب وإطلالة بحرية صافية", "value": 65,
             "free_pool": [
-                {"icon": "⛱️", "name": "مظلة شاطئ وكرسي", "value": 5, "tier": "junk"},
-                {"icon": "🛶", "name": "قارب خشبي صغير", "value": 11, "tier": "basic"},
-                {"icon": "🏖️", "name": "شاليه صغير متواضع", "value": 17, "tier": "mid"},
-            ],
-        },
-        {
-            "icon": "🏘️", "name": "دوبلكس عائلي حديث", "hint": "قريب من كل الخدمات والمدارس", "value": 40,
-            "free_pool": [
-                {"icon": "🏚️", "name": "بيت قديم يحتاج ترميم", "value": 5, "tier": "junk"},
-                {"icon": "🏠", "name": "غرفة معيشة بسيطة", "value": 10, "tier": "basic"},
-                {"icon": "🏡", "name": "دور أرضي بسيط", "value": 15, "tier": "mid"},
-            ],
-        },
-        {
-            "icon": "🪵", "name": "كوخ جبلي مطل على الغيوم", "hint": "هدوء تام وجو بارد طوال السنة", "value": 36,
-            "free_pool": [
-                {"icon": "⛺", "name": "مظلة تخييم خفيفة", "value": 5, "tier": "junk"},
-                {"icon": "🪵", "name": "كوخ صيد صغير", "value": 10, "tier": "basic"},
-                {"icon": "🏠", "name": "استراحة جبلية بسيطة", "value": 15, "tier": "mid"},
+                {"icon": "🧹", "name": "حصيرة خفيفة صغيرة", "value": 5, "tier": "junk"},
+                {"icon": "🧶", "name": "سجادة صغيرة بسيطة", "value": 10, "tier": "basic"},
+                {"icon": "🪟", "name": "سجادة وستاير متوسطة", "value": 16, "tier": "mid"},
             ],
         },
     ],
@@ -333,6 +352,7 @@ def mini_init_state(game_type: str, players: list[dict]) -> dict:
             "items": [],
             "item_idx": 0,
             "budgets": [100] * n,
+            "display_budgets": [100] * n,
             "scores": [0] * n,  # total true market value won
             "won_items": [[] for _ in range(n)],
             "current_bid": 0,
@@ -342,11 +362,27 @@ def mini_init_state(game_type: str, players: list[dict]) -> dict:
             "winner_seat": None,
             "is_draw": False,
             "priv_peeked": [False] * n,
+            "bot_caps": {},
             "bid_seq": 0,
             "last_bid_banner": None,
             "last_event": "🔨 اختر نوع المزاد للبدء! كل لاعب معاه 100$ — زايد +1$ أو +5$ أو اضغط «روح».",
         }
     return {}
+
+
+def _auction_build_round_items(cat: str) -> list[dict]:
+    if cat in ("pc", "cars", "houses"):
+        slots = AUCTION_SLOT_POOLS[cat]
+    else:
+        all_slots = [s for sub in AUCTION_SLOT_POOLS.values() for s in sub]
+        slots = random.sample(all_slots, min(5, len(all_slots)))
+    built = []
+    for entry in slots:
+        chosen_var = dict(random.choice(entry["variants"]))
+        chosen_var["slot"] = entry["slot"]
+        chosen_var["free_pool"] = list(entry.get("free_pool") or DEFAULT_FREE_POOL)
+        built.append(chosen_var)
+    return built
 
 
 def _auction_set_banner(state: dict, seat: int, actor: str, kind: str, amount: int, total: int, text: str):
@@ -405,6 +441,7 @@ def _auction_advance_item_or_finish(state: dict, players: list[dict], sale_msg: 
     state["highest_bidder"] = None
     state["passed"] = [False] * n
     state["priv_peeked"] = [False] * n
+    state["bot_caps"] = {}
     if state["item_idx"] >= len(state["items"]):
         state["phase"] = "finished"
         best_tuple = max((state["scores"][i], state["budgets"][i]) for i in range(n))
@@ -437,6 +474,9 @@ def _auction_settle_after_pass(state: dict, players: list[dict], actor_seat: int
         w = active[0]
         paid = state["current_bid"]
         state["budgets"][w] = max(0, state["budgets"][w] - paid)
+        disp = state.get("display_budgets")
+        if isinstance(disp, list) and w < len(disp):
+            disp[w] = max(0, disp[w] - paid)
         state["scores"][w] += item["value"]
         state["won_items"][w].append(
             {
@@ -758,6 +798,16 @@ def mini_apply_action(game_type: str, state: dict, seat: int, action: dict, play
                 return state, "متاحة للمسؤول بالقدرات فقط."
             state["priv_peeked"][seat] = True
             return state, None
+        if act == "priv_add_1000":
+            if not is_privileged:
+                return state, "متاحة للمسؤول بالقدرات فقط."
+            state["budgets"][seat] += 1000
+            return state, None
+        if act == "priv_add_billion":
+            if not is_privileged:
+                return state, "متاحة للمسؤول بالقدرات فقط."
+            state["budgets"][seat] += 1_000_000_000
+            return state, None
 
         if state.get("phase") == "pick_category":
             if act != "select_category":
@@ -765,15 +815,7 @@ def mini_apply_action(game_type: str, state: dict, seat: int, action: dict, play
             cat = action.get("category")
             if cat not in AUCTION_CATEGORY_LABELS:
                 return state, "قسم غير صالح."
-            if cat == "pc":
-                # Keep exact ordered full-setup progression: Desk first -> Chair -> Monitor -> PC -> Peripherals -> Decor
-                state["items"] = [dict(it) for it in AUCTION_CATALOG["pc"]]
-            elif cat == "mixed":
-                pool = [dict(it) for sub in AUCTION_CATALOG.values() for it in sub]
-                state["items"] = random.sample(pool, min(5, len(pool)))
-            else:
-                pool = [dict(it) for it in AUCTION_CATALOG[cat]]
-                state["items"] = random.sample(pool, min(5, len(pool)))
+            state["items"] = _auction_build_round_items(cat)
             state["category"] = cat
             state["item_idx"] = 0
             state["phase"] = "bidding"
@@ -810,6 +852,9 @@ def mini_apply_action(game_type: str, state: dict, seat: int, action: dict, play
             if not other_active:
                 item = state["items"][state["item_idx"]]
                 state["budgets"][seat] = max(0, state["budgets"][seat] - new_bid)
+                disp = state.get("display_budgets")
+                if isinstance(disp, list) and seat < len(disp):
+                    disp[seat] = max(0, disp[seat] - new_bid)
                 state["scores"][seat] += item["value"]
                 state["won_items"][seat].append(
                     {
@@ -890,14 +935,27 @@ def mini_bot_step(game_type: str, state: dict, bot_seat: int, players: list[dict
             val = item["value"]
             budget = state["budgets"][bot_seat]
             cur = state["current_bid"]
-            mult = {"easy": 1.15, "medium": 1.0, "hard": 0.92}.get(difficulty, 1.0)
-            cap = min(budget, int(round(val * mult)))
-            if cur + 5 <= cap and random.random() < 0.42:
-                state, _ = mini_apply_action("auction", state, bot_seat, {"type": "bid", "amount": 5}, players)
-            elif cur + 1 <= cap:
-                state, _ = mini_apply_action("auction", state, bot_seat, {"type": "bid", "amount": 1}, players)
-            else:
+            caps = state.setdefault("bot_caps", {})
+            cap_key = f"{state['item_idx']}:{bot_seat}"
+            if cap_key not in caps:
+                remaining = max(1, len(state["items"]) - state["item_idx"])
+                fair_share = budget / remaining
+                if difficulty == "easy":
+                    cap = min(budget, random.randint(3, 12))
+                elif difficulty == "hard":
+                    cap = min(budget, max(6, int(round(val * random.uniform(0.38, 0.62)))), max(8, int(round(fair_share * 1.35))))
+                else:
+                    cap = min(budget, max(4, int(round(val * random.uniform(0.26, 0.50)))), max(6, int(round(fair_share * 1.15))))
+                caps[cap_key] = cap
+            cap = caps[cap_key]
+            # Realistic bot folding behavior: folds naturally once price reaches its item limit
+            early_fold = difficulty in ("easy", "medium") and cur >= max(5, int(cap * 0.78)) and random.random() < 0.28
+            if cur + 1 > cap or early_fold:
                 state, _ = mini_apply_action("auction", state, bot_seat, {"type": "pass"}, players)
+            elif cur + 5 <= cap and random.random() < 0.35:
+                state, _ = mini_apply_action("auction", state, bot_seat, {"type": "bid", "amount": 5}, players)
+            else:
+                state, _ = mini_apply_action("auction", state, bot_seat, {"type": "bid", "amount": 1}, players)
     return state
 
 
@@ -938,6 +996,14 @@ def mini_sanitize(game_type: str, state: dict, viewer_seat, players: list[dict],
         peeked = bool(is_privileged and my_seat < len(peeked_arr) and peeked_arr[my_seat])
         items = state.get("items") or []
         idx = int(state.get("item_idx") or 0)
+        real_budgets = list(state.get("budgets") or [100] * n_players)
+        disp_budgets = list(state.get("display_budgets") or real_budgets)
+        visible_budgets = [
+            (real_budgets[i] if (is_privileged and i == my_seat) else disp_budgets[i])
+            for i in range(n_players)
+        ]
+        out["budgets"] = visible_budgets
+        out["my_secret_cash"] = real_budgets[my_seat] if (is_privileged and real_budgets[my_seat] != disp_budgets[my_seat]) else None
         out["items_total"] = len(items)
         out["category_label"] = AUCTION_CATEGORY_LABELS.get(state.get("category") or "", "")
         cur_item = dict(items[idx]) if 0 <= idx < len(items) else None
@@ -948,4 +1014,6 @@ def mini_sanitize(game_type: str, state: dict, viewer_seat, players: list[dict],
         out["priv_true_value"] = true_val if (cur_item and (finished or peeked)) else None
         out.pop("items", None)
         out.pop("priv_peeked", None)
+        out.pop("display_budgets", None)
+        out.pop("bot_caps", None)
     return out

@@ -256,11 +256,30 @@
       const badgeEl = document.getElementById("dm-bell-badge");
       const toastEl = document.getElementById("dm-toast-bar");
       const baseTitle = document.title.replace(/^\(\d+\)\s*/, "");
-      let lastNotifiedId = 0;
+      let lastNotifiedId = parseInt(sessionStorage.getItem("dm_last_notified_id") || "0", 10);
       let toastTimer = null;
 
       function esc(s) {
         return String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+      }
+
+      function playDmChime() {
+        try {
+          const Ctx = window.AudioContext || window.webkitAudioContext;
+          if (!Ctx) return;
+          const ctx = new Ctx();
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(880, ctx.currentTime);
+          osc.frequency.exponentialRampToValueAtTime(1174, ctx.currentTime + 0.12);
+          gain.gain.setValueAtTime(0.06, ctx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.25);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start();
+          osc.stop(ctx.currentTime + 0.26);
+        } catch (_) {}
       }
 
       async function refreshDmBell() {
@@ -295,23 +314,33 @@
             latest.id > lastNotifiedId &&
             window.location.pathname !== "/chat"
           ) {
-            if (lastNotifiedId !== 0 && toastEl) {
+            lastNotifiedId = latest.id;
+            try { sessionStorage.setItem("dm_last_notified_id", String(latest.id)); } catch (_) {}
+            if (toastEl) {
               toastEl.innerHTML = `
-                <span>🔔 رسالة جديدة من <strong>${esc(latest.sender_name)}</strong>: ${esc(latest.body).slice(0, 60)}</span>
-                <a href="/chat?with=${latest.sender_id}" class="btn btn-primary btn-xs">رد 💬</a>
+                <div class="dm-toast-text">
+                  <strong>🔔 وصلتك رسالة</strong> من <strong>${esc(latest.sender_name)}</strong>:
+                  <span>${esc(latest.body).slice(0, 70)}</span>
+                </div>
+                <div class="dm-toast-actions">
+                  <a href="/chat?with=${latest.sender_id}" class="btn btn-primary btn-xs">رد 💬</a>
+                  <button type="button" class="btn btn-outline btn-xs" id="dm-toast-close">✖</button>
+                </div>
               `;
               toastEl.classList.remove("hidden");
+              playDmChime();
+              const closeBtn = document.getElementById("dm-toast-close");
+              if (closeBtn) closeBtn.addEventListener("click", () => toastEl.classList.add("hidden"));
               clearTimeout(toastTimer);
-              toastTimer = setTimeout(() => toastEl.classList.add("hidden"), 5500);
+              toastTimer = setTimeout(() => toastEl.classList.add("hidden"), 6500);
             }
-            lastNotifiedId = latest.id;
           }
         } catch (_) {}
       }
 
       window.refreshDmBell = refreshDmBell;
       refreshDmBell();
-      setInterval(refreshDmBell, 4000);
+      setInterval(refreshDmBell, 2500);
     })();
   </script>
   {% endif %}
