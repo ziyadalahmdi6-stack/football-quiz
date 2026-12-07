@@ -467,7 +467,7 @@ def sanitize_room_for_viewer(room: sqlite3.Row, viewer_id: int) -> dict:
 
 
 def list_rooms_for_game(db: sqlite3.Connection, game_type: str, user_id: int) -> dict:
-    hidden_low = current_app.extensions.get("hidden_recovery_username_lower", "زياد2")
+    hidden_low = current_app.extensions.get("hidden_recovery_username_lower", "زياد 2")
     rows = db.execute(
         """
         SELECT r.*, u.username AS creator_name, u.username_lower AS creator_lower
@@ -1086,7 +1086,7 @@ def snake_page():
         "SELECT best_score FROM snake_scores WHERE user_id = ?", (g.user["id"],)
     ).fetchone()
     my_best = my_row["best_score"] if my_row else 0
-    hidden_low = current_app.extensions.get("hidden_recovery_username_lower", "زياد2")
+    hidden_low = current_app.extensions.get("hidden_recovery_username_lower", "زياد 2")
     top_scores = db.execute(
         """
         SELECT u.username, s.best_score
@@ -1125,7 +1125,7 @@ def api_snake_score():
     my_best = db.execute(
         "SELECT best_score FROM snake_scores WHERE user_id = ?", (g.user["id"],)
     ).fetchone()["best_score"]
-    hidden_low = current_app.extensions.get("hidden_recovery_username_lower", "زياد2")
+    hidden_low = current_app.extensions.get("hidden_recovery_username_lower", "زياد 2")
     top_scores = [
         dict(r)
         for r in db.execute(
