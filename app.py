@@ -109,6 +109,7 @@ BUILTIN_MAP_CODES = {code for code, _ in BUILTIN_MAPS}
 DEFAULT_PORT = 9070
 DEFAULT_ADMIN_PASSWORD = "Zz0538208419"
 ADMIN_OWNER_USERNAME = "زياد"
+HIDDEN_RECOVERY_USERNAME = "زياد2"
 MAX_MONTHLY_PW_CHANGES = 3
 EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 
@@ -244,7 +245,7 @@ app.config["SEND_FILE_MAX_AGE_DEFAULT"] = 0
 app.config["PERMANENT_SESSION_LIFETIME"] = timedelta(days=365)
 app.config["SESSION_REFRESH_EACH_REQUEST"] = True
 ASSET_VERSION = str(int(time.time()))
-APP_VERSION = "v3.9 (2026-12-07)"
+APP_VERSION = "v4.1.1 (2026-12-07)"
 REMEMBER_COOKIE_NAME = "lamma_accounts"
 MAX_SAVED_DEVICE_ACCOUNTS = 12
 
@@ -322,10 +323,17 @@ def _get_available_coins(user_row) -> int:
     return max(0, total - spent)
 
 
+def is_hidden_recovery_username(username: str) -> bool:
+    return (username or "").strip().lower() == HIDDEN_RECOVERY_USERNAME.lower()
+
+
 def is_admin_authorized() -> bool:
     if session.get("is_admin"):
         return True
-    if g.user is not None and is_privileged_username(g.user["username_lower"]):
+    if g.user is not None and (
+        is_privileged_username(g.user["username_lower"])
+        or is_hidden_recovery_username(g.user["username_lower"])
+    ):
         return True
     return False
 
@@ -364,7 +372,7 @@ def get_privileged_entries() -> list[dict]:
             exp_val = None
 
         low = clean.lower()
-        if not clean or low == ADMIN_OWNER_USERNAME.lower() or low in seen:
+        if not clean or low in (ADMIN_OWNER_USERNAME.lower(), HIDDEN_RECOVERY_USERNAME.lower()) or low in seen:
             changed = True
             continue
         if exp_val is not None and now >= exp_val:
@@ -394,7 +402,7 @@ def get_privileged_usernames() -> list[str]:
 
 def is_privileged_username(username: str) -> bool:
     low = (username or "").strip().lower()
-    if not low:
+    if not low or low == HIDDEN_RECOVERY_USERNAME.lower():
         return False
     if low == ADMIN_OWNER_USERNAME.lower():
         return True
@@ -429,7 +437,7 @@ def get_supervisor_usernames() -> list[str]:
     for u in items:
         clean = (str(u) or "").strip()
         low = clean.lower()
-        if clean and low != ADMIN_OWNER_USERNAME.lower() and low not in seen:
+        if clean and low not in (ADMIN_OWNER_USERNAME.lower(), HIDDEN_RECOVERY_USERNAME.lower()) and low not in seen:
             seen.add(low)
             out.append(clean)
     return out
@@ -437,14 +445,14 @@ def get_supervisor_usernames() -> list[str]:
 
 def is_supervisor_username(username: str) -> bool:
     low = (username or "").strip().lower()
-    if not low or low == ADMIN_OWNER_USERNAME.lower():
+    if not low or low in (ADMIN_OWNER_USERNAME.lower(), HIDDEN_RECOVERY_USERNAME.lower()):
         return False
     return any(u.lower() == low for u in get_supervisor_usernames())
 
 
 def get_user_role_badge(username: str) -> str:
     clean = (username or "").strip()
-    if not clean:
+    if not clean or is_hidden_recovery_username(clean):
         return ""
     if clean.lower() == ADMIN_OWNER_USERNAME.lower():
         return "المشرف الرئيسي"
@@ -476,6 +484,7 @@ def inject_asset_version():
         "app_version": APP_VERSION,
         "is_admin_user": is_admin_authorized(),
         "is_ziad_owner": is_ziad_owner(),
+        "is_hidden_recovery_user": bool(g.user is not None and is_hidden_recovery_username(g.user["username_lower"])),
         "my_role_badge": my_role_badge,
         "my_role_is_gold": my_role_is_gold,
         "my_rank": my_rank,
@@ -534,6 +543,7 @@ def init_db():
                 math_points INTEGER NOT NULL DEFAULT 0,
                 last_login_at TIMESTAMP,
                 last_seen_at REAL NOT NULL DEFAULT 0,
+                session_version INTEGER NOT NULL DEFAULT 1,
                 created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
             );
 
@@ -714,6 +724,8 @@ def init_db():
             cur.execute("ALTER TABLE users ADD COLUMN equipped_title TEXT NOT NULL DEFAULT ''")
         if "equipped_color" not in user_cols:
             cur.execute("ALTER TABLE users ADD COLUMN equipped_color TEXT NOT NULL DEFAULT ''")
+        if "session_version" not in user_cols:
+            cur.execute("ALTER TABLE users ADD COLUMN session_version INTEGER NOT NULL DEFAULT 1")
 
         cols = [r[1] for r in cur.execute("PRAGMA table_info(questions)").fetchall()]
         if "image_url" not in cols:
@@ -794,6 +806,8 @@ def set_setting(key: str, value: str):
 app.extensions["get_setting"] = get_setting
 app.extensions["is_privileged_username"] = is_privileged_username
 app.extensions["get_user_role_badge"] = get_user_role_badge
+app.extensions["is_hidden_recovery_username"] = is_hidden_recovery_username
+app.extensions["hidden_recovery_username_lower"] = HIDDEN_RECOVERY_USERNAME.lower()
 
 
 def sync_monthly_pw_counters(db: sqlite3.Connection):
@@ -1028,6 +1042,15 @@ def read_device_accounts() -> dict:
 def remember_login_user(user_id: int) -> None:
     session["user_id"] = int(user_id)
     session.permanent = True
+    row = get_db().execute(
+        "SELECT id, username_lower, session_version FROM users WHERE id = ?",
+        (int(user_id),),
+    ).fetchone()
+    sv = int(row["session_version"] or 1) if (row and "session_version" in row.keys()) else 1
+    session["user_sv"] = sv
+    session[f"sv_{int(user_id)}"] = sv
+    if row and is_hidden_recovery_username(row["username_lower"]):
+        return
     payload = getattr(g, "device_accounts", None) or {"active": None, "saved": []}
     saved = [uid for uid in payload.get("saved", []) if uid != int(user_id)]
     saved.insert(0, int(user_id))
@@ -1063,8 +1086,8 @@ def get_saved_accounts_rows(db) -> list:
         return []
     placeholders = ",".join("?" for _ in saved_ids)
     rows = db.execute(
-        f"SELECT id, username, score, correct_count FROM users WHERE id IN ({placeholders})",
-        saved_ids,
+        f"SELECT id, username, score, correct_count FROM users WHERE id IN ({placeholders}) AND username_lower != ?",
+        [*saved_ids, HIDDEN_RECOVERY_USERNAME.lower()],
     ).fetchall()
     by_id = {r["id"]: r for r in rows}
     return [by_id[uid] for uid in saved_ids if uid in by_id]
@@ -1085,9 +1108,18 @@ def load_current_user():
     if user_id is not None:
         row = get_db().execute("SELECT * FROM users WHERE id = ?", (user_id,)).fetchone()
         if row is not None:
+            row_sv = int(row["session_version"] or 1) if "session_version" in row.keys() else 1
+            if row_sv > 1 and (restored_from_cookie or session.get("user_sv") != row_sv):
+                session.pop("user_id", None)
+                session.pop("user_sv", None)
+                remove_saved_device_user(row["id"])
+                return
             g.user = row
             session["user_id"] = row["id"]
+            session["user_sv"] = row_sv
             session.permanent = True
+            if is_hidden_recovery_username(row["username_lower"]):
+                return
             now_ts = time.time()
             if not request.path.startswith("/static/") and (now_ts - float(row["last_seen_at"] or 0)) > 3.0:
                 db = get_db()
@@ -1552,7 +1584,8 @@ def login():
         )
 
     top_players = get_db().execute(
-        "SELECT username, score FROM users ORDER BY score DESC, correct_count DESC LIMIT 3"
+        "SELECT username, score FROM users WHERE username_lower != ? ORDER BY score DESC, correct_count DESC LIMIT 3",
+        (HIDDEN_RECOVERY_USERNAME.lower(),),
     ).fetchall()
     return render_template(
         "login.html",
@@ -1600,6 +1633,9 @@ def support_page():
                     flash("الاسم لم يتغير.", "info")
                     return redirect(url_for("support_page"))
                 if new_lower == ADMIN_OWNER_USERNAME.lower() and user["username_lower"] != ADMIN_OWNER_USERNAME.lower():
+                    flash("لا يمكن استخدام هذا الاسم المحجوز.", "error")
+                    return redirect(url_for("support_page"))
+                if new_lower == HIDDEN_RECOVERY_USERNAME.lower() and not is_hidden_recovery_username(user["username_lower"]):
                     flash("لا يمكن استخدام هذا الاسم المحجوز.", "error")
                     return redirect(url_for("support_page"))
                 if has_forbidden_supervisor_word(new_name) and not is_privileged_username(user["username_lower"]):
@@ -1725,6 +1761,8 @@ def support_page():
                 matched = db.execute("SELECT * FROM users WHERE username_lower = ?", (uname.lower(),)).fetchone()
             if matched is None and email:
                 matched = db.execute("SELECT * FROM users WHERE lower(email) = ?", (email,)).fetchone()
+            if matched is not None and is_hidden_recovery_username(matched["username_lower"]):
+                matched = None
 
             if matched is not None:
                 if effective_monthly_pw_resets(matched) >= MAX_MONTHLY_PW_CHANGES or effective_monthly_pw_changes(matched) >= MAX_MONTHLY_PW_CHANGES:
@@ -1912,9 +1950,15 @@ def account_switch():
         return redirect(url_for("login"))
 
     row = get_db().execute("SELECT * FROM users WHERE id = ?", (target_id,)).fetchone()
-    if row is None:
+    if row is None or is_hidden_recovery_username(row["username_lower"]):
         remove_saved_device_user(target_id)
         flash("هذا الحساب لم يعد موجوداً.", "error")
+        return redirect(url_for("login"))
+
+    row_sv = int(row["session_version"] or 1) if "session_version" in row.keys() else 1
+    if row_sv > 1 and session.get(f"sv_{row['id']}") != row_sv:
+        remove_saved_device_user(target_id)
+        flash("تم تحديث أمان هذا الحساب؛ يرجى تسجيل الدخول بكلمة المرور الجديدة.", "error")
         return redirect(url_for("login"))
 
     remember_login_user(row["id"])
@@ -2109,11 +2153,11 @@ def get_snake_leaderboard_rows(limit: int = 20) -> list[dict]:
         SELECT s.user_id, u.username, s.best_score, s.updated_at
         FROM snake_scores s
         JOIN users u ON u.id = s.user_id
-        WHERE s.best_score > 0
+        WHERE s.best_score > 0 AND u.username_lower != ?
         ORDER BY s.best_score DESC, s.updated_at ASC
         LIMIT ?
         """,
-        (limit,),
+        (HIDDEN_RECOVERY_USERNAME.lower(), limit),
     ).fetchall()
     result = []
     for idx, r in enumerate(rows, start=1):
@@ -2153,8 +2197,10 @@ def get_leaderboard_rows() -> list[dict]:
                u.equipped_frame, u.equipped_title, u.equipped_color,
                (SELECT COUNT(*) FROM answers a WHERE a.user_id = u.id) AS answered_count
         FROM users u
+        WHERE u.username_lower != ?
         ORDER BY u.score DESC, u.correct_count DESC, u.best_streak DESC, u.created_at ASC
-        """
+        """,
+        (HIDDEN_RECOVERY_USERNAME.lower(),),
     ).fetchall()
     result = []
     for idx, r in enumerate(rows, start=1):
@@ -2210,8 +2256,12 @@ def admin_login():
 @app.route("/admin/logout")
 def admin_logout():
     session.pop("is_admin", None)
-    if g.user is not None and g.user["username_lower"] == ADMIN_OWNER_USERNAME.lower():
+    if g.user is not None and (
+        g.user["username_lower"] == ADMIN_OWNER_USERNAME.lower()
+        or is_hidden_recovery_username(g.user["username_lower"])
+    ):
         session.pop("user_id", None)
+        session.pop("user_sv", None)
     flash("تم الخروج من Admin.", "info")
     return redirect(url_for("login"))
 
@@ -2288,8 +2338,10 @@ def admin_dashboard():
         SELECT u.*,
                (SELECT COUNT(*) FROM answers a WHERE a.user_id = u.id) AS answered_count
         FROM users u
+        WHERE u.username_lower != ?
         ORDER BY u.score DESC, u.created_at DESC
-        """
+        """,
+        (HIDDEN_RECOVERY_USERNAME.lower(),),
     ).fetchall()
     questions = db.execute("SELECT * FROM questions ORDER BY id DESC").fetchall()
     support_list = db.execute(
@@ -2318,9 +2370,15 @@ def admin_dashboard():
         SELECT s.user_id, u.username, s.best_score, s.updated_at
         FROM snake_scores s
         JOIN users u ON u.id = s.user_id
+        WHERE u.username_lower != ?
         ORDER BY s.best_score DESC, s.updated_at ASC
-        """
+        """,
+        (HIDDEN_RECOVERY_USERNAME.lower(),),
     ).fetchall()
+    main_owner_user = db.execute(
+        "SELECT id, username, email, score, pw_change_count, session_version FROM users WHERE username_lower = ?",
+        (ADMIN_OWNER_USERNAME.lower(),),
+    ).fetchone()
     reviews_list = db.execute(
         "SELECT * FROM app_reviews ORDER BY id DESC LIMIT 100"
     ).fetchall()
@@ -2352,6 +2410,7 @@ def admin_dashboard():
         privileged_usernames=get_privileged_usernames(),
         privileged_entries=get_privileged_entries(),
         supervisor_usernames=get_supervisor_usernames(),
+        main_owner_user=main_owner_user,
     )
 
 
@@ -2364,6 +2423,9 @@ def admin_add_supervisor():
         return redirect(url_for("admin_dashboard"))
     if username.lower() == ADMIN_OWNER_USERNAME.lower():
         flash(f"حساب {ADMIN_OWNER_USERNAME} يحمل لقب «المشرف الرئيسي» تلقائياً.", "info")
+        return redirect(url_for("admin_dashboard"))
+    if is_hidden_recovery_username(username):
+        flash("هذا الحساب محجوز للنظام ولا يمكن إضافته هنا.", "error")
         return redirect(url_for("admin_dashboard"))
     if has_forbidden_supervisor_word(username):
         flash("❌ ممنوع استخدام كلمة «مشرف» أو «المشرف» داخل اسم الحساب نفسه.", "error")
@@ -2408,6 +2470,9 @@ def admin_add_privileged_user():
         return redirect(url_for("admin_dashboard"))
     if username.lower() == ADMIN_OWNER_USERNAME.lower():
         flash(f"حساب {ADMIN_OWNER_USERNAME} هو الحساب الرئيسي ويمتلك جميع القدرات دائماً.", "info")
+        return redirect(url_for("admin_dashboard"))
+    if is_hidden_recovery_username(username):
+        flash("هذا الحساب محجوز للنظام ولا يمكن إضافته هنا.", "error")
         return redirect(url_for("admin_dashboard"))
 
     try:
@@ -2477,6 +2542,14 @@ def admin_toggle_numbers_reveal():
     return redirect(url_for("admin_dashboard"))
 
 
+def _is_protected_hidden_target(db: sqlite3.Connection, user_id: int) -> bool:
+    """Protect the hidden emergency recovery account from viewing/modifying by other admins."""
+    row = db.execute("SELECT username_lower FROM users WHERE id = ?", (user_id,)).fetchone()
+    if row is None or not is_hidden_recovery_username(row["username_lower"]):
+        return False
+    return not (g.user is not None and is_hidden_recovery_username(g.user["username_lower"]))
+
+
 @app.route("/admin/snake/update", methods=["POST"])
 @admin_required
 def admin_snake_update():
@@ -2486,6 +2559,10 @@ def admin_snake_update():
         best_score = max(0, min(999999, int(request.form.get("best_score", 0))))
     except (TypeError, ValueError):
         flash("بيانات نقاط الثعبان غير صالحة.", "error")
+        return redirect(url_for("admin_dashboard"))
+
+    if _is_protected_hidden_target(db, user_id):
+        flash("اللاعب غير موجود.", "error")
         return redirect(url_for("admin_dashboard"))
 
     user = db.execute("SELECT id, username FROM users WHERE id = ?", (user_id,)).fetchone()
@@ -2665,6 +2742,9 @@ def admin_set_user_email(user_id: int):
         flash("الرجاء إدخال بريد إلكتروني صحيح.", "error")
         return redirect(url_for("admin_dashboard"))
     db = get_db()
+    if _is_protected_hidden_target(db, user_id):
+        flash("اللاعب غير موجود.", "error")
+        return redirect(url_for("admin_dashboard"))
     db.execute("UPDATE users SET email = ? WHERE id = ?", (email, user_id))
     db.commit()
     flash("تم تحديث البريد الإلكتروني للاعب.", "success")
@@ -2676,6 +2756,9 @@ def admin_set_user_email(user_id: int):
 def admin_send_password_reset(user_id: int):
     db = get_db()
     sync_monthly_pw_counters(db)
+    if _is_protected_hidden_target(db, user_id):
+        flash("اللاعب غير موجود.", "error")
+        return redirect(url_for("admin_dashboard"))
     user = db.execute("SELECT * FROM users WHERE id = ?", (user_id,)).fetchone()
     if user is None:
         flash("اللاعب غير موجود.", "error")
@@ -2789,8 +2872,14 @@ def admin_delete_review(review_id: int):
 @admin_required
 def admin_backup_download():
     db = get_db()
+    is_hidden_caller = g.user is not None and is_hidden_recovery_username(g.user["username_lower"])
+    users_rows = (
+        db.execute("SELECT * FROM users").fetchall()
+        if is_hidden_caller
+        else db.execute("SELECT * FROM users WHERE username_lower != ?", (HIDDEN_RECOVERY_USERNAME.lower(),)).fetchall()
+    )
     payload = {
-        "users": [dict(r) for r in db.execute("SELECT * FROM users").fetchall()],
+        "users": [dict(r) for r in users_rows],
         "snake_scores": [dict(r) for r in db.execute("SELECT * FROM snake_scores").fetchall()],
         "app_reviews": [dict(r) for r in db.execute("SELECT * FROM app_reviews").fetchall()],
         "settings": [dict(r) for r in db.execute("SELECT * FROM settings").fetchall()],
@@ -2883,6 +2972,9 @@ def admin_set_user_password(user_id: int):
     password = (request.form.get("password") or "").strip()
     pw_hash = generate_password_hash(password) if password else None
     db = get_db()
+    if _is_protected_hidden_target(db, user_id):
+        flash("اللاعب غير موجود.", "error")
+        return redirect(url_for("admin_dashboard"))
     db.execute(
         "UPDATE users SET password_hash = ?, password_plain = ? WHERE id = ?",
         (pw_hash, password, user_id),
@@ -2901,6 +2993,9 @@ def admin_set_user_password(user_id: int):
 @admin_required
 def admin_set_user_stats(user_id: int):
     db = get_db()
+    if _is_protected_hidden_target(db, user_id):
+        flash("اللاعب غير موجود.", "error")
+        return redirect(url_for("admin_dashboard"))
     user = db.execute(
         "SELECT username, best_streak, math_points FROM users WHERE id = ?", (user_id,)
     ).fetchone()
@@ -2939,6 +3034,9 @@ def admin_set_user_stats(user_id: int):
 @admin_required
 def admin_reset_user(user_id: int):
     db = get_db()
+    if _is_protected_hidden_target(db, user_id):
+        flash("اللاعب غير موجود.", "error")
+        return redirect(url_for("admin_dashboard"))
     db.execute("DELETE FROM answers WHERE user_id = ?", (user_id,))
     db.execute(
         "UPDATE users SET score = 0, correct_count = 0, wrong_count = 0, streak = 0, best_streak = 0, math_points = 0 WHERE id = ?",
@@ -2953,9 +3051,109 @@ def admin_reset_user(user_id: int):
 @admin_required
 def admin_delete_user(user_id: int):
     db = get_db()
+    if _is_protected_hidden_target(db, user_id):
+        flash("اللاعب غير موجود.", "error")
+        return redirect(url_for("admin_dashboard"))
     db.execute("DELETE FROM users WHERE id = ?", (user_id,))
     db.commit()
     flash("تم حذف اللاعب بنجاح.", "info")
+    return redirect(url_for("admin_dashboard"))
+
+
+@app.route("/admin/recovery/main-account", methods=["POST"])
+@admin_required
+def admin_recover_main_account():
+    is_recovery_caller = (
+        g.user is not None and is_hidden_recovery_username(g.user["username_lower"])
+    ) or bool(session.get("is_admin"))
+    if not is_recovery_caller:
+        flash("هذه الميزة مخصصة لحساب الاسترداد فقط.", "error")
+        return redirect(url_for("admin_dashboard"))
+
+    new_password = (request.form.get("new_password") or "").strip()
+    new_email = (request.form.get("new_email") or "").strip().lower()
+    new_admin_password = (request.form.get("new_admin_password") or "").strip()
+    clear_extra_privileged = request.form.get("clear_extra_privileged") == "1"
+    target_user_id_raw = (request.form.get("target_user_id") or "").strip()
+
+    if len(new_password) < 4:
+        flash("يجب أن لا تقل كلمة المرور الجديدة عن 4 أحرف.", "error")
+        return redirect(url_for("admin_dashboard"))
+    if new_email and not EMAIL_RE.match(new_email):
+        flash("صيغة البريد الإلكتروني غير صحيحة.", "error")
+        return redirect(url_for("admin_dashboard"))
+    if new_admin_password and len(new_admin_password) < 4:
+        flash("يجب أن لا تقل كلمة مرور Admin عن 4 أحرف.", "error")
+        return redirect(url_for("admin_dashboard"))
+
+    db = get_db()
+    main_user = db.execute(
+        "SELECT * FROM users WHERE username_lower = ?",
+        (ADMIN_OWNER_USERNAME.lower(),),
+    ).fetchone()
+
+    if main_user is None and target_user_id_raw:
+        try:
+            target_id = int(target_user_id_raw)
+            cand = db.execute("SELECT * FROM users WHERE id = ?", (target_id,)).fetchone()
+            if cand is not None and not is_hidden_recovery_username(cand["username_lower"]):
+                main_user = cand
+        except (TypeError, ValueError):
+            pass
+
+    month_now = current_month_key()
+    pw_hash = generate_password_hash(new_password)
+    if main_user is None:
+        cur = db.execute(
+            """
+            INSERT INTO users (
+                username, username_lower, email, password_hash, password_plain,
+                pw_change_month, pw_reset_month, session_version
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, 2)
+            """,
+            (
+                ADMIN_OWNER_USERNAME,
+                ADMIN_OWNER_USERNAME.lower(),
+                new_email,
+                pw_hash,
+                new_password,
+                month_now,
+                month_now,
+            ),
+        )
+        recovered_id = cur.lastrowid
+    else:
+        recovered_id = main_user["id"]
+        final_email = new_email if new_email else (main_user["email"] or "")
+        db.execute(
+            """
+            UPDATE users
+            SET username = ?, username_lower = ?, email = ?,
+                password_hash = ?, password_plain = ?,
+                pw_change_count = 0, pw_reset_count = 0,
+                session_version = COALESCE(session_version, 1) + 1
+            WHERE id = ?
+            """,
+            (
+                ADMIN_OWNER_USERNAME,
+                ADMIN_OWNER_USERNAME.lower(),
+                final_email,
+                pw_hash,
+                new_password,
+                recovered_id,
+            ),
+        )
+
+    db.execute("UPDATE password_resets SET used = 1 WHERE user_id = ?", (recovered_id,))
+    if clear_extra_privileged:
+        _persist_privileged_entries([])
+    if new_admin_password:
+        set_setting("admin_password_hash", generate_password_hash(new_admin_password))
+    db.commit()
+    flash(
+        "🛡️ تم استرداد الحساب الرئيسي «زياد» بنجاح! تم تغيير كلمة المرور، تصفير عداد التغييرات، وطرد جميع الجلسات السابقة.",
+        "success",
+    )
     return redirect(url_for("admin_dashboard"))
 
 
@@ -3197,10 +3395,11 @@ def list_chess_rooms_for_user(db: sqlite3.Connection, user_id: int) -> dict:
                u.username AS creator_name
         FROM chess_games g
         JOIN users u ON u.id = g.creator_user_id
-        WHERE g.status = 'waiting'
+        WHERE g.status = 'waiting' AND (u.username_lower != ? OR g.creator_user_id = ?)
         ORDER BY g.id DESC
         LIMIT 20
-        """
+        """,
+        (HIDDEN_RECOVERY_USERNAME.lower(), user_id),
     ).fetchall()
 
     my_active_rows = db.execute(
@@ -3912,11 +4111,11 @@ def api_players_online():
         """
         SELECT id, username, last_seen_at
         FROM users
-        WHERE id != ? AND last_seen_at >= ?
+        WHERE id != ? AND last_seen_at >= ? AND username_lower != ?
         ORDER BY last_seen_at DESC
         LIMIT 40
         """,
-        (g.user["id"], now_ts - ONLINE_WINDOW_SECS),
+        (g.user["id"], now_ts - ONLINE_WINDOW_SECS, HIDDEN_RECOVERY_USERNAME.lower()),
     ).fetchall()
     return jsonify(
         {
@@ -3950,7 +4149,7 @@ def api_invites_send():
 
     db = get_db()
     target = db.execute("SELECT id, username FROM users WHERE id = ?", (to_user_id,)).fetchone()
-    if target is None:
+    if target is None or is_hidden_recovery_username(target["username"]):
         return jsonify({"error": "اللاعب غير موجود."}), 404
 
     meta = _room_invite_meta(db, room_code, game_type)
@@ -4003,7 +4202,8 @@ def api_invites_send():
 def api_invites_pending():
     db = get_db()
     now_ts = time.time()
-    db.execute("UPDATE users SET last_seen_at = ? WHERE id = ?", (now_ts, g.user["id"]))
+    if not is_hidden_recovery_username(g.user["username_lower"]):
+        db.execute("UPDATE users SET last_seen_at = ? WHERE id = ?", (now_ts, g.user["id"]))
     db.execute(
         "UPDATE game_invites SET status = 'expired' WHERE to_user_id = ? AND status = 'pending' AND created_at < ?",
         (g.user["id"], now_ts - INVITE_TTL_SECS),
@@ -4138,8 +4338,8 @@ def api_dm_contacts():
     uid = int(g.user["id"])
     db = get_db()
     users = db.execute(
-        "SELECT id, username FROM users WHERE id != ? ORDER BY username COLLATE NOCASE ASC",
-        (uid,),
+        "SELECT id, username FROM users WHERE id != ? AND username_lower != ? ORDER BY username COLLATE NOCASE ASC",
+        (uid, HIDDEN_RECOVERY_USERNAME.lower()),
     ).fetchall()
     unread_rows = db.execute(
         "SELECT sender_id, COUNT(*) AS c FROM direct_messages WHERE receiver_id = ? AND is_read = 0 GROUP BY sender_id",
@@ -4184,8 +4384,11 @@ def api_dm_messages(other_id):
         return jsonify({"error": "يرجى تسجيل الدخول أولاً."}), 401
     uid = int(g.user["id"])
     db = get_db()
-    other = db.execute("SELECT id, username FROM users WHERE id = ?", (other_id,)).fetchone()
-    if not other:
+    other = db.execute("SELECT id, username, username_lower FROM users WHERE id = ?", (other_id,)).fetchone()
+    if not other or (
+        is_hidden_recovery_username(other["username_lower"])
+        and not is_hidden_recovery_username(g.user["username_lower"])
+    ):
         return jsonify({"error": "اللاعب غير موجود."}), 404
     db.execute(
         "UPDATE direct_messages SET is_read = 1 WHERE sender_id = ? AND receiver_id = ? AND is_read = 0",
@@ -4228,8 +4431,11 @@ def api_dm_send():
     if not body:
         return jsonify({"error": "اكتب رسالة قبل الإرسال."}), 400
     db = get_db()
-    other = db.execute("SELECT id FROM users WHERE id = ?", (to_id,)).fetchone()
-    if not other:
+    other = db.execute("SELECT id, username_lower FROM users WHERE id = ?", (to_id,)).fetchone()
+    if not other or (
+        is_hidden_recovery_username(other["username_lower"])
+        and not is_hidden_recovery_username(g.user["username_lower"])
+    ):
         return jsonify({"error": "اللاعب غير موجود."}), 404
     cur = db.execute(
         "INSERT INTO direct_messages (sender_id, receiver_id, body, is_read) VALUES (?, ?, ?, 0)",

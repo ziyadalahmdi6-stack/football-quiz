@@ -467,9 +467,10 @@ def sanitize_room_for_viewer(room: sqlite3.Row, viewer_id: int) -> dict:
 
 
 def list_rooms_for_game(db: sqlite3.Connection, game_type: str, user_id: int) -> dict:
+    hidden_low = current_app.extensions.get("hidden_recovery_username_lower", "زياد2")
     rows = db.execute(
         """
-        SELECT r.*, u.username AS creator_name
+        SELECT r.*, u.username AS creator_name, u.username_lower AS creator_lower
         FROM arcade_rooms r
         JOIN users u ON u.id = r.creator_user_id
         WHERE r.game_type = ? AND r.status IN ('waiting', 'active')
@@ -480,7 +481,17 @@ def list_rooms_for_game(db: sqlite3.Connection, game_type: str, user_id: int) ->
     ).fetchall()
     waiting = []
     my_active = []
+    finished_ids = []
     for r in rows:
+        st = json.loads(r["state_json"] or "{}")
+        if (
+            st.get("winner_seat") is not None
+            or st.get("is_draw")
+            or st.get("winner_text")
+            or st.get("phase") == "finished"
+        ):
+            finished_ids.append(r["id"])
+            continue
         players = json.loads(r["players_json"] or "[]")
         joined_ids = {p["user_id"] for p in players if not p.get("is_bot")}
         item = {
@@ -491,10 +502,17 @@ def list_rooms_for_game(db: sqlite3.Connection, game_type: str, user_id: int) ->
             "creator_name": r["creator_name"],
             "status": r["status"],
         }
-        if r["status"] == "waiting":
+        if r["status"] == "waiting" and not (r["creator_lower"] == hidden_low and r["creator_user_id"] != user_id):
             waiting.append(item)
         if user_id in joined_ids:
             my_active.append(item)
+    if finished_ids:
+        placeholders = ",".join("?" for _ in finished_ids)
+        db.execute(
+            f"UPDATE arcade_rooms SET status = 'finished', updated_at = CURRENT_TIMESTAMP WHERE id IN ({placeholders})",
+            finished_ids,
+        )
+        db.commit()
     return {"waiting": waiting, "my_active": my_active}
 
 
@@ -1068,14 +1086,17 @@ def snake_page():
         "SELECT best_score FROM snake_scores WHERE user_id = ?", (g.user["id"],)
     ).fetchone()
     my_best = my_row["best_score"] if my_row else 0
+    hidden_low = current_app.extensions.get("hidden_recovery_username_lower", "زياد2")
     top_scores = db.execute(
         """
         SELECT u.username, s.best_score
         FROM snake_scores s
         JOIN users u ON u.id = s.user_id
+        WHERE u.username_lower != ?
         ORDER BY s.best_score DESC, s.updated_at ASC
         LIMIT 10
-        """
+        """,
+        (hidden_low,),
     ).fetchall()
     return render_template("games/snake.html", my_best=my_best, top_scores=top_scores)
 
@@ -1104,6 +1125,7 @@ def api_snake_score():
     my_best = db.execute(
         "SELECT best_score FROM snake_scores WHERE user_id = ?", (g.user["id"],)
     ).fetchone()["best_score"]
+    hidden_low = current_app.extensions.get("hidden_recovery_username_lower", "زياد2")
     top_scores = [
         dict(r)
         for r in db.execute(
@@ -1111,9 +1133,48 @@ def api_snake_score():
             SELECT u.username, s.best_score
             FROM snake_scores s
             JOIN users u ON u.id = s.user_id
+            WHERE u.username_lower != ?
             ORDER BY s.best_score DESC, s.updated_at ASC
             LIMIT 10
-            """
+            """,
+            (hidden_low,),
         ).fetchall()
     ]
     return jsonify({"my_best": my_best, "top_scores": top_scores})
+
+
+def _abandon_room_for_user(db: sqlite3.Connection, room_code: str, user_id: int):
+    """Mark a waiting/active arcade room as abandoned when a participant leaves."""
+    code = room_code.strip().upper()
+    room = db.execute("SELECT * FROM arcade_rooms WHERE room_code = ?", (code,)).fetchone()
+    if room is None:
+        return None
+    players = json.loads(room["players_json"] or "[]")
+    joined_ids = {p.get("user_id") for p in players if not p.get("is_bot")}
+    if (user_id in joined_ids or room["creator_user_id"] == user_id) and room["status"] in ("waiting", "active"):
+        db.execute(
+            "UPDATE arcade_rooms SET status = 'abandoned', updated_at = CURRENT_TIMESTAMP WHERE id = ?",
+            (room["id"],),
+        )
+        db.commit()
+        with HOCKEY_LOCK:
+            HOCKEY_ROOMS.pop(code, None)
+    return room
+
+
+@games_bp.route("/games/room/<room_code>/leave", methods=["POST"])
+@login_required
+def game_leave(room_code: str):
+    db = get_db()
+    room = _abandon_room_for_user(db, room_code, g.user["id"])
+    if room is None:
+        return redirect(url_for("choose_game"))
+    return redirect(url_for("games.game_lobby", game_type=room["game_type"]))
+
+
+@games_bp.route("/api/arcade/<room_code>/leave", methods=["POST"])
+@login_required
+def api_game_leave(room_code: str):
+    db = get_db()
+    _abandon_room_for_user(db, room_code, g.user["id"])
+    return jsonify({"ok": True})

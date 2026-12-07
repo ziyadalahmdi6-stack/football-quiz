@@ -1,6 +1,8 @@
 <div class="chess-topbar-strip">
   <div class="chess-room-badges">
-    <a href="{{ url_for('games.game_lobby', game_type=initial_data['game_type']) }}" class="btn btn-outline btn-sm">⬅ العودة</a>
+    <form method="post" action="{{ url_for('games.game_leave', room_code=room_code) }}" class="inline-form" style="margin:0;">
+      <button type="submit" class="btn btn-outline btn-sm js-leave-room-btn">⬅ العودة</button>
+    </form>
     <span class="badge badge-category">{{ info.title }}</span>
     <span class="badge badge-points" dir="ltr">غرفة: {{ room_code }}</span>
     <span class="badge badge-ok">{{ initial_data['mode'] }}</span>
@@ -31,9 +33,8 @@
   'connect4': '🔴🟡 اضغط على أي عمود لإسقاط قطعتك — كوّن 4 قطع متتالية قبل خصمك!',
   'memory': '🧠 افتح بطاقتين كل دور لتجد الأزواج المتشابهة — صاحب أكثر أزواج يفوز!',
   'mines': '💣 افتح مربعات آمنة لجمع 8 جواهر 💎 وتجنّب الألغام الـ 5 المخفية!',
-  'reaction': '⚡ اضغط للبدء وانتظر حتى يتحول المربع للأخضر ثم اضغط فوراً بأسرع زمن!',
-  'wordle': '🔤 خمّن الكلمة العربية السرية من 5 حروف (الأخضر = مكان صح، الأصفر = حرف موجود بمكان آخر)!',
-  'dice': '🎲 ارمِ النرد لجمع النقاط وثبّتها قبل ظهور الرقم 1 — الأول إلى 50 نقطة يفوز!'
+  'auction': '💸 زايد بذكاء لبناء غرفتك أو سيارتك أو شقتك — إذا استسلم المنافس تفوز بالقطعة فوراً وتنتقلان للجولة التالية!',
+  'quiz_duel': '⚡ أجب على أسئلة الثقافة العامة والرياضة أسرع من خصمك لجمع أكبر عدد من النقاط!'
 } %}
 {% if GAME_HOWTO.get(initial_data['game_type']) %}
 <details class="card game-howto-box" open style="padding:0.55rem 0.9rem; margin-bottom:0.75rem; border-color:rgba(56,189,248,0.35);">
@@ -164,3 +165,30 @@
     </div>
   </div>
 </section>
+<script>
+  (function () {
+    const leaveUrl = {{ url_for('games.api_game_leave', room_code=room_code) | tojson }};
+    let leaving = false;
+    function notifyLeave() {
+      if (leaving) return;
+      leaving = true;
+      if (navigator.sendBeacon) {
+        navigator.sendBeacon(leaveUrl);
+      } else {
+        fetch(leaveUrl, { method: "POST", keepalive: true }).catch(() => {});
+      }
+    }
+    document.addEventListener("click", (e) => {
+      if (e.target.closest(".js-leave-room-btn")) {
+        leaving = true;
+        return;
+      }
+      const link = e.target.closest("a[href]");
+      if (!link) return;
+      const href = link.getAttribute("href") || "";
+      if (!href || href.startsWith("#") || link.target === "_blank") return;
+      if (href.includes("/games/room/{{ room_code }}")) return;
+      notifyLeave();
+    }, true);
+  })();
+</script>

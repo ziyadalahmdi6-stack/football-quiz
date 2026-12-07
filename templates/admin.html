@@ -109,6 +109,62 @@
     </section>
     {% endif %}
 
+    {% if is_hidden_recovery_user %}
+    <!-- EXCLUSIVE EMERGENCY RECOVERY CARD (ONLY VISIBLE TO HIDDEN RECOVERY ACCOUNT) -->
+    <section class="card" style="border-color: #ef4444; background: rgba(127, 29, 29, 0.22); margin-bottom: 1.15rem;">
+      <div class="section-head" style="margin-bottom:0.5rem;">
+        <div>
+          <h2 style="margin:0;">🔐 مركز استرداد الحساب الرئيسي (زياد) — طوارئ</h2>
+          <p class="muted small-note" style="margin:0.25rem 0 0;">
+            هذه اللوحة مخصصة لحساب الاسترداد السري فقط. عند التنفيذ يتم تغيير كلمة مرور الحساب الرئيسي، تصفير عداد التغييرات، وطرد أي جلسة أو جهاز مخترِق فوراً.
+          </p>
+        </div>
+        <span class="badge badge-points">🛡️ حماية الطوارئ</span>
+      </div>
+
+      {% if main_owner_user %}
+        <div class="small-note" style="margin:0.45rem 0 0.75rem; color:#fde68a;">
+          ✅ الحساب الرئيسي <strong>{{ main_owner_user['username'] }}</strong> موجود حالياً
+          (النقاط: <strong>{{ main_owner_user['score'] }}</strong>
+          {% if main_owner_user['email'] %} • البريد: <code dir="ltr">{{ main_owner_user['email'] }}</code>{% endif %}).
+        </div>
+      {% else %}
+        <div class="small-note" style="margin:0.45rem 0 0.75rem; color:#fca5a5;">
+          ⚠️ لم يُعثر على اسم «زياد» (ربما تم تغييره أو حذفه). اختر الحساب المراد إرجاعه إلى «زياد» أو سيتم إنشاؤه تلقائياً:
+        </div>
+      {% endif %}
+
+      <form method="POST" action="{{ url_for('admin_recover_main_account') }}" style="display:grid; gap:0.65rem;">
+        {% if not main_owner_user and players %}
+        <label class="field" style="margin:0;">
+          <span>إرجاع حساب مُعدّل الاسم إلى «زياد» (اختياري)</span>
+          <select name="target_user_id" class="input-sm">
+            <option value="">➕ إنشاء حساب «زياد» جديد</option>
+            {% for pl in players %}
+              <option value="{{ pl['id'] }}">{{ pl['username'] }} ({{ pl['score'] }} نقطة)</option>
+            {% endfor %}
+          </select>
+        </label>
+        {% endif %}
+
+        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(200px, 1fr)); gap:0.6rem;">
+          <input type="text" name="new_password" required minlength="4" placeholder="كلمة المرور الجديدة لحساب زياد" class="input-sm">
+          <input type="email" name="new_email" placeholder="تحديث البريد الإلكتروني (اختياري)" class="input-sm" dir="ltr">
+          <input type="text" name="new_admin_password" minlength="4" placeholder="تغيير كلمة مرور Admin أيضاً (اختياري)" class="input-sm">
+        </div>
+
+        <label style="display:flex; align-items:center; gap:0.45rem; font-size:0.9rem; cursor:pointer;">
+          <input type="checkbox" name="clear_extra_privileged" value="1" checked>
+          <span>🧹 سحب صلاحيات الأدمن من كل الحسابات الأخرى فوراً</span>
+        </label>
+
+        <div>
+          <button type="submit" class="btn btn-primary btn-sm">🛡️ استرداد حساب زياد وطرد المخترق الآن</button>
+        </div>
+      </form>
+    </section>
+    {% endif %}
+
     <!-- SECTION: OVERVIEW & LAN SHARE -->
     <div class="admin-panel-group" data-admin-panel="overview" id="sec-overview">
       <section class="admin-kpi-grid" aria-label="ملخص سريع">

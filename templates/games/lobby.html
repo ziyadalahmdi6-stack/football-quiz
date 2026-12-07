@@ -85,7 +85,12 @@
           <span class="badge badge-points" dir="ltr">{{ r['room_code'] }}</span>
           <span class="muted small-note">{{ r['mode'] }} ({{ r['current_players'] }} / {{ r['max_players'] }})</span>
         </div>
-        <a href="{{ url_for('games.game_room', room_code=r['room_code']) }}" class="btn btn-outline btn-sm">متابعة اللعب</a>
+        <div class="inline-form" style="gap:0.4rem;">
+          <a href="{{ url_for('games.game_room', room_code=r['room_code']) }}" class="btn btn-outline btn-sm">متابعة اللعب</a>
+          <form method="post" action="{{ url_for('games.game_leave', room_code=r['room_code']) }}" class="inline-form" style="margin:0;">
+            <button type="submit" class="btn btn-outline btn-sm" title="حذف من المباريات الجارية">🗑️ حذف</button>
+          </form>
+        </div>
       </div>
     {% endfor %}
   </div>

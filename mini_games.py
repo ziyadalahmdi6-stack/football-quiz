@@ -29,89 +29,102 @@ AUCTION_SLOT_POOLS = {
         {
             "slot": "desk",
             "variants": [
-                {"tier": "basic", "icon": "🪵", "name": "1️⃣ طاولة خشب بسيطة", "hint": "نبدأ بالطاولة أولاً! طاولة خشبية عملية للبدء", "value": 14},
-                {"tier": "mid", "icon": "🪑", "name": "1️⃣ طاولة مكتب عصرية واسعة", "hint": "نبدأ بالطاولة أولاً! سطح أنيق مع تنظيم أسلاك", "value": 26},
-                {"tier": "pro", "icon": "✨", "name": "1️⃣ طاولة قيمنق RGB فاخرة", "hint": "نبدأ بالطاولة أولاً! سطح كاربون بإضاءة RGB كاملة", "value": 46},
+                {"tier": "basic", "icon": "🪵", "img": "/static/images/auction/setup_desk.png", "name": "1️⃣ طاولة خشب بسيطة", "hint": "نبدأ بالطاولة أولاً! طاولة عملية للبدء", "value": 14},
+                {"tier": "mid", "icon": "🪑", "img": "/static/images/auction/setup_desk.png", "name": "1️⃣ طاولة مكتب عصرية واسعة", "hint": "نبدأ بالطاولة أولاً! سطح أنيق مع تنظيم أسلاك", "value": 26},
+                {"tier": "pro", "icon": "✨", "img": "/static/images/auction/setup_desk.png", "name": "1️⃣ طاولة قيمنق RGB فاخرة", "hint": "نبدأ بالطاولة أولاً! سطح كاربون بإضاءة RGB كاملة", "value": 46},
             ],
             "free_pool": [
-                {"icon": "📦", "name": "كرتون مقوّى بدل طاولة", "value": 6, "tier": "junk"},
-                {"icon": "🪑", "name": "طاولة بلاستيك متواضعة", "value": 12, "tier": "basic"},
-                {"icon": "🪵", "name": "طاولة خشب جيدة", "value": 19, "tier": "mid"},
+                {"icon": "📦", "img": "/static/images/auction/free_desk.png", "name": "كرتون مقوّى بدل طاولة", "value": 6, "tier": "junk"},
+                {"icon": "🪑", "img": "/static/images/auction/free_desk.png", "name": "طاولة بلاستيك متواضعة", "value": 12, "tier": "basic"},
+                {"icon": "🪵", "img": "/static/images/auction/setup_desk.png", "name": "طاولة قيمنق بسيطة", "value": 19, "tier": "mid"},
             ],
         },
         {
             "slot": "chair",
             "variants": [
-                {"tier": "basic", "icon": "🪑", "name": "2️⃣ كرسي مكتب عادي", "hint": "كرسي دوّار بسيط يفي بالغرض", "value": 12},
-                {"tier": "mid", "icon": "🛋️", "name": "2️⃣ كرسي شبك مريح للظهر", "hint": "دعم ممتاز للرقبة والظهر لساعات طويلة", "value": 24},
-                {"tier": "pro", "icon": "🏎️", "name": "2️⃣ كرسي قيمنق جلدي احترافي", "hint": "وسادات فخمة وإمالة 180 درجة", "value": 42},
+                {"tier": "basic", "icon": "🪑", "img": "/static/images/auction/setup_chair.png", "name": "2️⃣ كرسي مكتب عادي", "hint": "كرسي دوّار بسيط يفي بالغرض", "value": 12},
+                {"tier": "mid", "icon": "🛋️", "img": "/static/images/auction/setup_chair.png", "name": "2️⃣ كرسي شبك مريح للظهر", "hint": "دعم ممتاز للرقبة والظهر لساعات طويلة", "value": 24},
+                {"tier": "pro", "icon": "🏎️", "img": "/static/images/auction/setup_chair.png", "name": "2️⃣ كرسي قيمنق جلدي احترافي", "hint": "وسادات فخمة وإمالة 180 درجة", "value": 42},
             ],
             "free_pool": [
-                {"icon": "🪑", "name": "كرسي حديقة بلاستيك", "value": 6, "tier": "junk"},
-                {"icon": "🛋️", "name": "كرسي قماش عادي", "value": 12, "tier": "basic"},
-                {"icon": "💺", "name": "كرسي مكتب مريح", "value": 18, "tier": "mid"},
+                {"icon": "🪑", "img": "/static/images/auction/free_chair.png", "name": "كرسي حديقة بلاستيك", "value": 6, "tier": "junk"},
+                {"icon": "🛋️", "img": "/static/images/auction/free_chair.png", "name": "كرسي بلاستيك عادي", "value": 12, "tier": "basic"},
+                {"icon": "💺", "img": "/static/images/auction/setup_chair.png", "name": "كرسي مكتب مريح", "value": 18, "tier": "mid"},
             ],
         },
         {
             "slot": "monitor",
             "variants": [
-                {"tier": "basic", "icon": "🖥️", "name": "3️⃣ شاشة 24 بوصة عادية", "hint": "دقة HD مناسبة للألعاب الخفيفة", "value": 16},
-                {"tier": "mid", "icon": "🖥️", "name": "3️⃣ شاشة 144Hz سريعة", "hint": "استجابة 1ms وألوان IPS جميلة", "value": 30},
-                {"tier": "pro", "icon": "🌈", "name": "3️⃣ شاشة OLED منحنية 240Hz", "hint": "شاشة ستريمر فخمة بألوان خيالية", "value": 50},
+                {"tier": "basic", "icon": "🖥️", "img": "/static/images/auction/setup_monitor.png", "name": "3️⃣ شاشة 24 بوصة عادية", "hint": "دقة HD مناسبة للألعاب الخفيفة", "value": 16},
+                {"tier": "mid", "icon": "🖥️", "img": "/static/images/auction/setup_monitor.png", "name": "3️⃣ شاشة 144Hz سريعة", "hint": "استجابة 1ms وألوان IPS جميلة", "value": 30},
+                {"tier": "pro", "icon": "🌈", "img": "/static/images/auction/setup_monitor.png", "name": "3️⃣ شاشة OLED منحنية 240Hz", "hint": "شاشة ستريمر فخمة بألوان خيالية", "value": 50},
             ],
             "free_pool": [
-                {"icon": "📺", "name": "تلفزيون قديم مربع", "value": 6, "tier": "junk"},
-                {"icon": "🖥️", "name": "شاشة مكتب 60Hz", "value": 13, "tier": "basic"},
-                {"icon": "🖥️", "name": "شاشة IPS جيدة", "value": 21, "tier": "mid"},
+                {"icon": "📺", "img": "/static/images/auction/free_monitor.png", "name": "تلفزيون قديم مربع", "value": 6, "tier": "junk"},
+                {"icon": "🖥️", "img": "/static/images/auction/free_monitor.png", "name": "شاشة قديمة 60Hz", "value": 13, "tier": "basic"},
+                {"icon": "🖥️", "img": "/static/images/auction/setup_monitor.png", "name": "شاشة عريضة جيدة", "value": 21, "tier": "mid"},
             ],
         },
         {
             "slot": "pc_tower",
             "variants": [
-                {"tier": "basic", "icon": "💻", "name": "4️⃣ جهاز مكتبي عملي", "hint": "مواصفات اقتصادية لتشغيل الألعاب الخفيفة", "value": 18},
-                {"tier": "mid", "icon": "🖥️", "name": "4️⃣ بي سي ألعاب RTX 4060", "hint": "أداء قوي وممتاز لكل الألعاب الحديثة", "value": 34},
-                {"tier": "pro", "icon": "⚡", "name": "4️⃣ بي سي وحش RTX 4090 RGB", "hint": "تبريد مائي وكيس زجاجي مضيء بأعلى قوة", "value": 54},
+                {"tier": "basic", "icon": "💻", "img": "/static/images/auction/setup_pc.png", "name": "4️⃣ جهاز مكتبي عملي", "hint": "مواصفات اقتصادية لتشغيل الألعاب الخفيفة", "value": 18},
+                {"tier": "mid", "icon": "🖥️", "img": "/static/images/auction/setup_pc.png", "name": "4️⃣ بي سي ألعاب RTX 4060", "hint": "أداء قوي وممتاز لكل الألعاب الحديثة", "value": 34},
+                {"tier": "pro", "icon": "⚡", "img": "/static/images/auction/setup_pc.png", "name": "4️⃣ بي سي وحش RTX 4090 RGB", "hint": "تبريد مائي وكيس زجاجي مضيء بأعلى قوة", "value": 54},
             ],
             "free_pool": [
-                {"icon": "🧮", "name": "كمبيوتر قديم من 2008", "value": 7, "tier": "junk"},
-                {"icon": "💻", "name": "لابتوب مستعمل عملي", "value": 14, "tier": "basic"},
-                {"icon": "🖥️", "name": "بي سي متوسط نظيف", "value": 22, "tier": "mid"},
+                {"icon": "🧮", "img": "/static/images/auction/free_pc.png", "name": "كمبيوتر قديم من 2005", "value": 7, "tier": "junk"},
+                {"icon": "💻", "img": "/static/images/auction/free_pc.png", "name": "جهاز قديم مستعمل", "value": 14, "tier": "basic"},
+                {"icon": "🖥️", "img": "/static/images/auction/setup_pc.png", "name": "بي سي متوسط نظيف", "value": 22, "tier": "mid"},
             ],
         },
         {
             "slot": "peripherals",
             "variants": [
-                {"tier": "basic", "icon": "⌨️", "name": "5️⃣ طقم كيبورد وماوس سلكي", "hint": "أداء عملي وبسيط بدون إضاءة", "value": 12},
-                {"tier": "mid", "icon": "🎧", "name": "5️⃣ طقم قيمنق مضيء", "hint": "كيبورد وماوس ألعاب مع سماعة خفيفة", "value": 22},
-                {"tier": "pro", "icon": "🎮", "name": "5️⃣ كيبورد ميكانيكي + ماوس برو + سماعة", "hint": "أفضل طقم بطولات ومايك احترافي", "value": 36},
+                {"tier": "basic", "icon": "⌨️", "img": "/static/images/auction/setup_peripherals.png", "name": "5️⃣ طقم كيبورد وماوس سلكي", "hint": "أداء عملي وبسيط بدون إضاءة", "value": 12},
+                {"tier": "mid", "icon": "🎧", "img": "/static/images/auction/setup_peripherals.png", "name": "5️⃣ طقم قيمنق مضيء", "hint": "كيبورد وماوس ألعاب مع سماعة خفيفة", "value": 22},
+                {"tier": "pro", "icon": "🎮", "img": "/static/images/auction/setup_peripherals.png", "name": "5️⃣ كيبورد ميكانيكي + ماوس برو + سماعة", "hint": "أفضل طقم بطولات ومايك احترافي", "value": 36},
             ],
             "free_pool": [
-                {"icon": "🖱️", "name": "ماوس كورة قديم", "value": 5, "tier": "junk"},
-                {"icon": "⌨️", "name": "طقم مكتب سلكي", "value": 11, "tier": "basic"},
-                {"icon": "🎧", "name": "كيبورد وماوس قيمنق بسيط", "value": 17, "tier": "mid"},
+                {"icon": "🖱️", "img": "/static/images/auction/free_pc.png", "name": "ماوس كورة قديم", "value": 5, "tier": "junk"},
+                {"icon": "⌨️", "img": "/static/images/auction/setup_peripherals.png", "name": "طقم مكتب سلكي", "value": 11, "tier": "basic"},
+                {"icon": "🎧", "img": "/static/images/auction/setup_peripherals.png", "name": "كيبورد وماوس قيمنق بسيط", "value": 17, "tier": "mid"},
             ],
         },
         {
             "slot": "decor",
             "variants": [
-                {"tier": "basic", "icon": "💡", "name": "6️⃣ إضاءة مكتب لطيفة", "hint": "أباجورة مكتب دافئة وبسيطة", "value": 11},
-                {"tier": "mid", "icon": "🪴", "name": "6️⃣ لوحات جدارية ونبتة ديكور", "hint": "ترتيب أنيق لزاوية الغرفة", "value": 20},
-                {"tier": "pro", "icon": "🌈", "name": "6️⃣ شريط ليد RGB + لوحات نيون", "hint": "جو ستريمر احترافي متكامل", "value": 32},
+                {"tier": "basic", "icon": "💡", "img": "/static/images/auction/setup_decor.png", "name": "6️⃣ إضاءة مكتب لطيفة", "hint": "أباجورة مكتب دافئة وبسيطة", "value": 11},
+                {"tier": "mid", "icon": "🪴", "img": "/static/images/auction/setup_decor.png", "name": "6️⃣ لوحات جدارية ونبتة ديكور", "hint": "ترتيب أنيق لزاوية الغرفة", "value": 20},
+                {"tier": "pro", "icon": "🌈", "img": "/static/images/auction/setup_decor.png", "name": "6️⃣ شريط ليد RGB + لوحات نيون", "hint": "جو ستريمر احترافي متكامل", "value": 32},
             ],
             "free_pool": [
-                {"icon": "💡", "name": "لمبة صفراء معلقة", "value": 5, "tier": "junk"},
-                {"icon": "🖼️", "name": "بوستر ورقي بسيط", "value": 10, "tier": "basic"},
-                {"icon": "🪴", "name": "نبتة وإضاءة هادئة", "value": 16, "tier": "mid"},
+                {"icon": "💡", "img": "/static/images/auction/free_monitor.png", "name": "لمبة قديمة معلقة", "value": 5, "tier": "junk"},
+                {"icon": "🖼️", "img": "/static/images/auction/setup_decor.png", "name": "بوستر ورقي بسيط", "value": 10, "tier": "basic"},
+                {"icon": "🪴", "img": "/static/images/auction/setup_decor.png", "name": "نبتة وإضاءة هادئة", "value": 16, "tier": "mid"},
             ],
         },
     ],
     "cars": [
         {
+            "slot": "car_body",
+            "variants": [
+                {"tier": "basic", "icon": "🚗", "name": "1️⃣ سيارة سيدان اقتصادية", "hint": "نبدأ باختيار السيارة أولاً! هيكل عملي وأنيق للشارع", "value": 15},
+                {"tier": "mid", "icon": "🏎️", "name": "1️⃣ سيارة سبورت كوبيه رياضية", "hint": "نبدأ باختيار السيارة أولاً! سيارة سريعة بمظهر هجومي", "value": 28},
+                {"tier": "pro", "icon": "🏁", "name": "1️⃣ سوبركار خارقة GT", "hint": "نبدأ باختيار السيارة أولاً! هيكل أيروديناميكي فائق السرعة", "value": 48},
+            ],
+            "free_pool": [
+                {"icon": "🚗", "name": "سيارة قديمة تمشي الحال", "value": 6, "tier": "junk"},
+                {"icon": "🚙", "name": "هاتشباك عملية مجانية", "value": 12, "tier": "basic"},
+                {"icon": "🚘", "name": "كوبيه مستعملة جيدة", "value": 20, "tier": "mid"},
+            ],
+        },
+        {
             "slot": "wheels",
             "variants": [
-                {"tier": "basic", "icon": "🛞", "name": "1️⃣ جنوط ألمنيوم عادية", "hint": "ترقية عملية لعجلات السيارة على الشارع", "value": 14},
-                {"tier": "mid", "icon": "🏎️", "name": "1️⃣ جنوط سبورت سوداء", "hint": "إطارات عريضة بتحكم رياضي بالمنعطفات", "value": 26},
-                {"tier": "pro", "icon": "🔥", "name": "1️⃣ جنوط كاربون فايبر + كاليبر أحمر", "hint": "خفة وزن وأداء سباقات حلبات حقيقي", "value": 44},
+                {"tier": "basic", "icon": "🛞", "name": "2️⃣ جنوط ألمنيوم عادية", "hint": "ترقية عملية لعجلات السيارة على الشارع", "value": 14},
+                {"tier": "mid", "icon": "🏎️", "name": "2️⃣ جنوط سبورت سوداء", "hint": "إطارات عريضة بتحكم رياضي بالمنعطفات", "value": 26},
+                {"tier": "pro", "icon": "🔥", "name": "2️⃣ جنوط كاربون فايبر + كاليبر أحمر", "hint": "خفة وزن وأداء سباقات حلبات حقيقي", "value": 44},
             ],
             "free_pool": [
                 {"icon": "🛞", "name": "طيس بلاستيك قديمة", "value": 6, "tier": "junk"},
@@ -122,9 +135,9 @@ AUCTION_SLOT_POOLS = {
         {
             "slot": "paint",
             "variants": [
-                {"tier": "basic", "icon": "🎨", "name": "2️⃣ بوية فضية لامعة", "hint": "رشّ بوية نظيفة وأنيقة للهيكل", "value": 14},
-                {"tier": "mid", "icon": "🚙", "name": "2️⃣ لون أزرق ميتاليك رياضي", "hint": "لمعة معدنية تلفت الأنظار في الشارع", "value": 28},
-                {"tier": "pro", "icon": "✨", "name": "2️⃣ تغليف ذهبي ونيون فاخر", "hint": "أفخم تغليف لسيارات السوبركار", "value": 46},
+                {"tier": "basic", "icon": "🎨", "name": "3️⃣ بوية فضية لامعة", "hint": "رشّ بوية نظيفة وأنيقة للهيكل", "value": 14},
+                {"tier": "mid", "icon": "🚙", "name": "3️⃣ لون أزرق ميتاليك رياضي", "hint": "لمعة معدنية تلفت الأنظار في الشارع", "value": 28},
+                {"tier": "pro", "icon": "✨", "name": "3️⃣ تغليف ذهبي ونيون فاخر", "hint": "أفخم تغليف لسيارات السوبركار", "value": 46},
             ],
             "free_pool": [
                 {"icon": "🧽", "name": "بوية مطفية باهتة", "value": 6, "tier": "junk"},
@@ -135,9 +148,9 @@ AUCTION_SLOT_POOLS = {
         {
             "slot": "spoiler",
             "variants": [
-                {"tier": "basic", "icon": "🏁", "name": "3️⃣ جناح خلفي صغير", "hint": "لمسة رياضية خفيفة في الخلف", "value": 12},
-                {"tier": "mid", "icon": "✈️", "name": "3️⃣ جناح سبورت عريض", "hint": "ثبات إضافي عند السرعات العالية", "value": 25},
-                {"tier": "pro", "icon": "🔥", "name": "3️⃣ جناح كاربون GT سباقات", "hint": "أيروديناميك سباقات احترافي بالكامل", "value": 42},
+                {"tier": "basic", "icon": "🏁", "name": "4️⃣ جناح خلفي صغير", "hint": "لمسة رياضية خفيفة في الخلف", "value": 12},
+                {"tier": "mid", "icon": "✈️", "name": "4️⃣ جناح سبورت عريض", "hint": "ثبات إضافي عند السرعات العالية", "value": 25},
+                {"tier": "pro", "icon": "🔥", "name": "4️⃣ جناح كاربون GT سباقات", "hint": "أيروديناميك سباقات احترافي بالكامل", "value": 42},
             ],
             "free_pool": [
                 {"icon": "📏", "name": "بدون جناح (عادي)", "value": 5, "tier": "junk"},
@@ -148,9 +161,9 @@ AUCTION_SLOT_POOLS = {
         {
             "slot": "lights",
             "variants": [
-                {"tier": "basic", "icon": "💡", "name": "4️⃣ أنوار زينون أمامية", "hint": "إضاءة ليلية واضحة على الطريق", "value": 13},
-                {"tier": "mid", "icon": "🔦", "name": "4️⃣ أنوار ليد ماتريكس حادة", "hint": "مظهر عصري وإضاءة قوية جداً", "value": 24},
-                {"tier": "pro", "icon": "🌈", "name": "4️⃣ أنوار ليد + نيون تحت السيارة", "hint": "إضاءة أندرغلو أسفل السيارة مثل أفلام السباق!", "value": 40},
+                {"tier": "basic", "icon": "💡", "name": "5️⃣ أنوار زينون أمامية", "hint": "إضاءة ليلية واضحة على الطريق", "value": 13},
+                {"tier": "mid", "icon": "🔦", "name": "5️⃣ أنوار ليد ماتريكس حادة", "hint": "مظهر عصري وإضاءة قوية جداً", "value": 24},
+                {"tier": "pro", "icon": "🌈", "name": "5️⃣ أنوار ليد + نيون تحت السيارة", "hint": "إضاءة أندرغلو أسفل السيارة مثل أفلام السباق!", "value": 40},
             ],
             "free_pool": [
                 {"icon": "🕯️", "name": "أنوار صفراء قديمة", "value": 6, "tier": "junk"},
@@ -161,9 +174,9 @@ AUCTION_SLOT_POOLS = {
         {
             "slot": "engine",
             "variants": [
-                {"tier": "basic", "icon": "🔧", "name": "5️⃣ فلتر رياضي وعادم نظيف", "hint": "تحسين بسيط في عزم المحرك", "value": 16},
-                {"tier": "mid", "icon": "💨", "name": "5️⃣ تيربو مزدوج وعادم رباعي", "hint": "تسارع قوي وصوت رياضي ممتع", "value": 32},
-                {"tier": "pro", "icon": "🚀", "name": "5️⃣ محرك V12 سوبرتشارجر ناري", "hint": "أقوى محرك مع لهب عادم وسرعة خيالية!", "value": 54},
+                {"tier": "basic", "icon": "🔧", "name": "6️⃣ فلتر رياضي وعادم نظيف", "hint": "تحسين بسيط في عزم المحرك", "value": 16},
+                {"tier": "mid", "icon": "💨", "name": "6️⃣ تيربو مزدوج وعادم رباعي", "hint": "تسارع قوي وصوت رياضي ممتع", "value": 32},
+                {"tier": "pro", "icon": "🚀", "name": "6️⃣ محرك V12 سوبرتشارجر ناري", "hint": "أقوى محرك مع لهب عادم وسرعة خيالية!", "value": 54},
             ],
             "free_pool": [
                 {"icon": "🐌", "name": "محرك 4 سلندر اقتصادي", "value": 7, "tier": "junk"},
