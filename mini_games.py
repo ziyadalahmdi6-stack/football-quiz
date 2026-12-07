@@ -95,56 +95,62 @@ AUCTION_CATALOG = {
     "pc": [
         {
             "slot": "desk", "icon": "🪵", "name": "1️⃣ طاولة قيمنق RGB فاخرة",
+            "img": "/static/images/auction/setup_desk.png",
             "hint": "نبدأ بالطاولة أولاً! سطح كاربون واسع مع إضاءة وحامل كوب", "value": 52, "tier": "pro",
             "free_pool": [
-                {"icon": "📦", "name": "كرتون مقوّى بدل طاولة", "value": 5, "tier": "junk"},
-                {"icon": "🪑", "name": "طاولة بلاستيك متواضعة", "value": 10, "tier": "basic"},
-                {"icon": "🪵", "name": "طاولة خشب قديمة", "value": 16, "tier": "mid"},
+                {"icon": "📦", "name": "كرتون مقوّى بدل طاولة", "img": "/static/images/auction/free_desk.png", "value": 5, "tier": "junk"},
+                {"icon": "🪑", "name": "طاولة بلاستيك متواضعة", "img": "/static/images/auction/free_desk.png", "value": 10, "tier": "basic"},
+                {"icon": "🪵", "name": "طاولة خشب قديمة", "img": "/static/images/auction/free_desk.png", "value": 16, "tier": "mid"},
             ],
         },
         {
             "slot": "chair", "icon": "🪑", "name": "2️⃣ كرسي قيمنق جلدي احترافي",
+            "img": "/static/images/auction/setup_chair.png",
             "hint": "مريح جداً مع وسادة ظهر ورأس وإمالة 180 درجة", "value": 44, "tier": "pro",
             "free_pool": [
-                {"icon": "🧱", "name": "بلوكة إسمنت للجلوس", "value": 4, "tier": "junk"},
-                {"icon": "🪑", "name": "كرسي حديقة بلاستيك", "value": 9, "tier": "basic"},
-                {"icon": "🛋️", "name": "وسادة أرضية مريحة", "value": 14, "tier": "mid"},
+                {"icon": "🪑", "name": "كرسي حديقة بلاستيك", "img": "/static/images/auction/free_chair.png", "value": 6, "tier": "junk"},
+                {"icon": "🪑", "name": "كرسي بلاستيك عادي", "img": "/static/images/auction/free_chair.png", "value": 9, "tier": "basic"},
+                {"icon": "🛋️", "name": "كرسي متواضع", "img": "/static/images/auction/free_chair.png", "value": 14, "tier": "mid"},
             ],
         },
         {
             "slot": "monitor", "icon": "🖥️", "name": "3️⃣ شاشة OLED منحنية 240Hz",
+            "img": "/static/images/auction/setup_monitor.png",
             "hint": "ألوان خيالية وسرعة استجابة 0.03ms لكل الألعاب", "value": 58, "tier": "pro",
             "free_pool": [
-                {"icon": "📺", "name": "تلفزيون قديم مربع", "value": 6, "tier": "junk"},
-                {"icon": "📱", "name": "شاشة جوال مشروخة", "value": 9, "tier": "basic"},
-                {"icon": "🖥️", "name": "شاشة مكتب عادية", "value": 18, "tier": "mid"},
+                {"icon": "📺", "name": "تلفزيون قديم مربع", "img": "/static/images/auction/free_monitor.png", "value": 6, "tier": "junk"},
+                {"icon": "📺", "name": "شاشة قديمة جداً", "img": "/static/images/auction/free_monitor.png", "value": 10, "tier": "basic"},
+                {"icon": "🖥️", "name": "شاشة مكتب عادية", "img": "/static/images/auction/free_monitor.png", "value": 18, "tier": "mid"},
             ],
         },
         {
             "slot": "pc_tower", "icon": "⚡", "name": "4️⃣ كيس بي سي RTX 4090 مضيء RGB",
+            "img": "/static/images/auction/setup_pc.png",
             "hint": "قلب السيت أب! معالج خارق وتبريد مائي وإضاءة مبهرة", "value": 68, "tier": "pro",
             "free_pool": [
-                {"icon": "🧮", "name": "كمبيوتر بطيء من 2005", "value": 6, "tier": "junk"},
-                {"icon": "💻", "name": "لابتوب مستعمل بسيط", "value": 13, "tier": "basic"},
-                {"icon": "🖥️", "name": "جهاز مكتبي متوسط", "value": 20, "tier": "mid"},
+                {"icon": "🧮", "name": "كمبيوتر بطيء من 2005", "img": "/static/images/auction/free_pc.png", "value": 6, "tier": "junk"},
+                {"icon": "💻", "name": "جهاز قديم مستعمل", "img": "/static/images/auction/free_pc.png", "value": 13, "tier": "basic"},
+                {"icon": "🖥️", "name": "جهاز مكتبي متوسط", "img": "/static/images/auction/free_pc.png", "value": 20, "tier": "mid"},
             ],
         },
         {
             "slot": "peripherals", "icon": "⌨️", "name": "5️⃣ كيبورد ميكانيكي + ماوس برو + سماعة",
+            "img": "/static/images/auction/setup_peripherals.png",
             "hint": "طقم كامل احترافي ماوس لاسلكي وسماعة محيطية ومايك", "value": 38, "tier": "pro",
             "free_pool": [
-                {"icon": "⌨️", "name": "كيبورد سلكي بزرين مكسورين", "value": 4, "tier": "junk"},
-                {"icon": "🖱️", "name": "ماوس كورة قديم جداً", "value": 8, "tier": "basic"},
-                {"icon": "🎧", "name": "طقم مكتب عادي سلكي", "value": 14, "tier": "mid"},
+                {"icon": "⌨️", "name": "كيبورد سلكي بزرين مكسورين", "img": "/static/images/auction/free_pc.png", "value": 4, "tier": "junk"},
+                {"icon": "🖱️", "name": "ماوس كورة قديم جداً", "img": "/static/images/auction/free_pc.png", "value": 8, "tier": "basic"},
+                {"icon": "🎧", "name": "طقم مكتب عادي سلكي", "img": "/static/images/auction/setup_peripherals.png", "value": 14, "tier": "mid"},
             ],
         },
         {
             "slot": "decor", "icon": "🌈", "name": "6️⃣ شريط ليد RGB + لوحات جدار + نبتة",
+            "img": "/static/images/auction/setup_decor.png",
             "hint": "اللمسة الأخيرة لغرفة ستريمر فخمة في الزاوية!", "value": 34, "tier": "pro",
             "free_pool": [
-                {"icon": "💡", "name": "لمبة صفراء معلقة بسلك", "value": 4, "tier": "junk"},
-                {"icon": "🖼️", "name": "بوستر ورقي بسيط", "value": 8, "tier": "basic"},
-                {"icon": "🪴", "name": "نبتة خضراء وإضاءة هادئة", "value": 13, "tier": "mid"},
+                {"icon": "💡", "name": "لمبة صفراء معلقة بسلك", "img": "/static/images/auction/free_monitor.png", "value": 4, "tier": "junk"},
+                {"icon": "🖼️", "name": "بوستر ورقي بسيط", "img": "/static/images/auction/setup_decor.png", "value": 8, "tier": "basic"},
+                {"icon": "🪴", "name": "نبتة خضراء وإضاءة هادئة", "img": "/static/images/auction/setup_decor.png", "value": 13, "tier": "mid"},
             ],
         },
     ],
@@ -336,9 +342,24 @@ def mini_init_state(game_type: str, players: list[dict]) -> dict:
             "winner_seat": None,
             "is_draw": False,
             "priv_peeked": [False] * n,
+            "bid_seq": 0,
+            "last_bid_banner": None,
             "last_event": "🔨 اختر نوع المزاد للبدء! كل لاعب معاه 100$ — زايد +1$ أو +5$ أو اضغط «روح».",
         }
     return {}
+
+
+def _auction_set_banner(state: dict, seat: int, actor: str, kind: str, amount: int, total: int, text: str):
+    state["bid_seq"] = int(state.get("bid_seq") or 0) + 1
+    state["last_bid_banner"] = {
+        "seq": state["bid_seq"],
+        "seat": seat,
+        "actor": actor,
+        "kind": kind,
+        "amount": amount,
+        "total": total,
+        "text": text,
+    }
 
 
 def _auction_next_active_seat(passed: list[bool], after_seat: int) -> int | None:
@@ -365,6 +386,7 @@ def _auction_award_free_to_others(state: dict, players: list[dict], item: dict, 
                 "slot": slot,
                 "icon": fg["icon"],
                 "name": fg["name"],
+                "img": fg.get("img", ""),
                 "paid": 0,
                 "value": fg["value"],
                 "is_free": True,
@@ -408,6 +430,7 @@ def _auction_settle_after_pass(state: dict, players: list[dict], actor_seat: int
     item = state["items"][state["item_idx"]]
     if len(active) == 0:
         gift_note = _auction_award_free_to_others(state, players, item, None)
+        _auction_set_banner(state, actor_seat, "", "pass", 0, 0, "⏭️ انسحب الجميع — حصل الكل على هدية مجانية!")
         _auction_advance_item_or_finish(state, players, f"⏭️ انسحب الجميع من {item['icon']} {item['name']}!{gift_note}")
         return
     if len(active) == 1 and state["highest_bidder"] == active[0]:
@@ -420,6 +443,7 @@ def _auction_settle_after_pass(state: dict, players: list[dict], actor_seat: int
                 "slot": item.get("slot", ""),
                 "icon": item["icon"],
                 "name": item["name"],
+                "img": item.get("img", ""),
                 "paid": paid,
                 "value": item["value"],
                 "is_free": False,
@@ -428,6 +452,7 @@ def _auction_settle_after_pass(state: dict, players: list[dict], actor_seat: int
         )
         gift_note = _auction_award_free_to_others(state, players, item, w)
         wname = players[w]["username"] if w < len(players) else f"لاعب {w + 1}"
+        _auction_set_banner(state, w, wname, "sold", paid, paid, f"🔨 مبروك لـ {wname}! اشترى {item['name']} بـ {paid}$!")
         _auction_advance_item_or_finish(
             state,
             players,
@@ -437,6 +462,8 @@ def _auction_settle_after_pass(state: dict, players: list[dict], actor_seat: int
     nxt = _auction_next_active_seat(state["passed"], actor_seat)
     state["turn_seat"] = nxt if nxt is not None else active[0]
     tname = players[state["turn_seat"]]["username"] if state["turn_seat"] < len(players) else f"لاعب {state['turn_seat'] + 1}"
+    actor_name = players[actor_seat]["username"] if actor_seat < len(players) else f"لاعب {actor_seat + 1}"
+    _auction_set_banner(state, actor_seat, actor_name, "pass", 0, state["current_bid"], f"⏭️ {actor_name} قال: روح! (انسحب)")
     state["last_event"] = f"{pass_note} — الدور الآن على {tname}."
 
 
@@ -789,6 +816,7 @@ def mini_apply_action(game_type: str, state: dict, seat: int, action: dict, play
                         "slot": item.get("slot", ""),
                         "icon": item["icon"],
                         "name": item["name"],
+                        "img": item.get("img", ""),
                         "paid": new_bid,
                         "value": item["value"],
                         "is_free": False,
@@ -796,6 +824,7 @@ def mini_apply_action(game_type: str, state: dict, seat: int, action: dict, play
                     }
                 )
                 gift_note = _auction_award_free_to_others(state, players, item, seat)
+                _auction_set_banner(state, seat, pname, "sold", amt, new_bid, f"🔨 {pname} زايد بـ {amt}$ وحسمها مقابل {new_bid}$!")
                 _auction_advance_item_or_finish(
                     state,
                     players,
@@ -805,7 +834,9 @@ def mini_apply_action(game_type: str, state: dict, seat: int, action: dict, play
                 nxt = _auction_next_active_seat(state["passed"], seat)
                 state["turn_seat"] = nxt if nxt is not None else other_active[0]
                 tname = players[state["turn_seat"]]["username"] if state["turn_seat"] < len(players) else f"لاعب {state['turn_seat'] + 1}"
-                state["last_event"] = f"💵 رفع {pname} السعر إلى {new_bid}$ (+{amt}$)! الدور على {tname}."
+                emo_bid = "🔥" if amt == 5 else "💵"
+                _auction_set_banner(state, seat, pname, "bid", amt, new_bid, f"{emo_bid} {pname} زايد بـ {amt}$! (السعر الآن {new_bid}$)")
+                state["last_event"] = f"{emo_bid} {pname} زايد بـ {amt}$! السعر الآن {new_bid}$ — الدور على {tname}."
             return state, None
 
         if act == "pass":
