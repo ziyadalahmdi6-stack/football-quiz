@@ -292,121 +292,33 @@
           `).join("")}</div>
         </div>`;
     } else if (gt === "auction") {
-      function renderAuctionRoomCard(p, items, cash, score, isMe, isTurn, category) {
+      function renderAuctionRoomCard(p, items, cash, score, isMe, isTurn, category, banner) {
         const bySlot = {};
         items.forEach((it) => { if (it.slot) bySlot[it.slot] = it; });
         const empty = items.length === 0;
 
-        let interior = "";
+        let piecesHtml = "";
         if (category === "pc") {
-          const decor = bySlot.decor;
-          const desk = bySlot.desk;
-          const mon = bySlot.monitor;
-          const pc = bySlot.pc_tower;
-          const per = bySlot.peripherals;
-          const chair = bySlot.chair;
-
-          // 1) Wall decor (LED strip + wall poster / bulb)
-          if (decor) {
-            if (decor.tier === "junk") {
-              interior += `<line x1="160" y1="0" x2="160" y2="28" stroke="#64748b" stroke-width="2"/>
-                <circle cx="160" cy="34" r="9" fill="#fde047" opacity="0.85"/>`;
-            } else if (!decor.is_free) {
-              interior += `<polyline points="18,32 160,18 302,32" fill="none" stroke="#38bdf8" stroke-width="4" stroke-linecap="round"/>
-                <polyline points="18,32 160,18 302,32" fill="none" stroke="#e879f9" stroke-width="2" stroke-dasharray="10 8"/>
-                <rect x="34" y="42" width="38" height="28" rx="4" fill="#1e1b4b" stroke="#a855f7" stroke-width="2"/>
-                <rect x="242" y="44" width="38" height="26" rx="4" fill="#0f172a" stroke="#22d3ee" stroke-width="2"/>`;
-            } else {
-              interior += `<rect x="42" y="44" width="34" height="26" rx="3" fill="#334155" stroke="#94a3b8" stroke-width="1.5"/>`;
-            }
-          }
-
-          // 2) Desk first! (Carries Monitor, PC, Peripherals)
-          if (desk) {
-            if (desk.tier === "junk") {
-              interior += `<polygon points="75,112 245,112 258,128 62,128" fill="#b45309" stroke="#78350f" stroke-width="2"/>
-                <rect x="66" y="128" width="188" height="44" rx="2" fill="#92400e" stroke="#78350f" stroke-width="2"/>
-                <line x1="120" y1="128" x2="120" y2="172" stroke="#f59e0b" stroke-width="2" stroke-dasharray="5 3"/>`;
-            } else if (desk.is_free) {
-              interior += `<rect x="64" y="114" width="192" height="12" rx="3" fill="#cbd5e1" stroke="#64748b" stroke-width="1.5"/>
-                <rect x="74" y="126" width="8" height="44" fill="#94a3b8"/><rect x="238" y="126" width="8" height="44" fill="#94a3b8"/>`;
-            } else {
-              interior += `<polygon points="56,112 264,112 276,126 44,126" fill="#0f172a" stroke="#38bdf8" stroke-width="2"/>
-                <rect x="48" y="126" width="224" height="7" rx="2" fill="#1e293b"/>
-                <rect x="64" y="133" width="10" height="40" fill="#0f172a" stroke="#38bdf8" stroke-width="1"/>
-                <rect x="246" y="133" width="10" height="40" fill="#0f172a" stroke="#38bdf8" stroke-width="1"/>`;
-            }
-          }
-
-          // 3) Monitor on desk
-          if (mon) {
-            if (mon.tier === "junk") {
-              interior += `<rect x="130" y="70" width="56" height="40" rx="5" fill="#475569" stroke="#94a3b8" stroke-width="2"/>
-                <rect x="137" y="76" width="38" height="28" rx="3" fill="#0f172a"/>
-                <rect x="148" y="110" width="20" height="5" fill="#334155"/>`;
-            } else if (mon.is_free) {
-              interior += `<rect x="128" y="74" width="60" height="36" rx="3" fill="#1e293b" stroke="#64748b" stroke-width="2"/>
-                <rect x="132" y="78" width="52" height="28" fill="#0284c7" opacity="0.35"/>
-                <rect x="153" y="110" width="10" height="5" fill="#64748b"/>`;
-            } else {
-              interior += `<rect x="108" y="64" width="96" height="45" rx="5" fill="#020617" stroke="#22d3ee" stroke-width="2.5"/>
-                <rect x="113" y="69" width="86" height="35" rx="3" fill="#0ea5e9" opacity="0.4"/>
-                <polygon points="150,109 162,109 166,115 146,115" fill="#38bdf8"/>`;
-            }
-          }
-
-          // 4) PC Tower on right side of desk
-          if (pc) {
-            if (!pc.is_free) {
-              interior += `<rect x="220" y="70" width="34" height="45" rx="4" fill="#090d16" stroke="#a855f7" stroke-width="2"/>
-                <circle cx="237" cy="84" r="6" fill="#22d3ee" opacity="0.85"/>
-                <circle cx="237" cy="100" r="6" fill="#f43f5e" opacity="0.85"/>`;
-            } else {
-              interior += `<rect x="222" y="78" width="28" height="36" rx="2" fill="#cbd5e1" stroke="#64748b" stroke-width="1.5"/>
-                <line x1="227" y1="86" x2="245" y2="86" stroke="#475569" stroke-width="2"/>`;
-            }
-          }
-
-          // 5) Peripherals (Keyboard + Mousepad + Headset)
-          if (per) {
-            const pCol = per.is_free ? "#94a3b8" : "#facc15";
-            interior += `<rect x="126" y="117" width="48" height="7" rx="2" fill="#1e293b" stroke="${pCol}" stroke-width="1.5"/>
-              <rect x="182" y="117" width="12" height="7" rx="3" fill="${pCol}"/>`;
-            if (!per.is_free) {
-              interior += `<path d="M90,112 C90,100 104,100 104,112" fill="none" stroke="#34d399" stroke-width="2.5"/>`;
-            }
-          }
-
-          // 6) Chair in foreground!
-          if (chair) {
-            if (chair.tier === "junk") {
-              interior += `<rect x="136" y="156" width="48" height="22" rx="2" fill="#64748b" stroke="#475569" stroke-width="2"/>
-                <rect x="144" y="162" width="12" height="10" fill="#334155"/><rect x="164" y="162" width="12" height="10" fill="#334155"/>`;
-            } else if (chair.is_free) {
-              interior += `<rect x="142" y="138" width="36" height="22" rx="4" fill="#e2e8f0" stroke="#94a3b8" stroke-width="1.5"/>
-                <rect x="138" y="158" width="44" height="8" rx="2" fill="#cbd5e1"/>
-                <line x1="144" y1="166" x2="142" y2="188" stroke="#94a3b8" stroke-width="3"/>
-                <line x1="176" y1="166" x2="178" y2="188" stroke="#94a3b8" stroke-width="3"/>`;
-            } else {
-              interior += `<rect x="138" y="128" width="44" height="36" rx="8" fill="#0f172a" stroke="#ef4444" stroke-width="2.5"/>
-                <rect x="134" y="160" width="52" height="10" rx="4" fill="#1e293b" stroke="#ef4444" stroke-width="2"/>
-                <line x1="160" y1="170" x2="160" y2="186" stroke="#64748b" stroke-width="4"/>
-                <line x1="142" y1="186" x2="178" y2="186" stroke="#94a3b8" stroke-width="3" stroke-linecap="round"/>`;
-            }
-          }
-        } else {
-          // Showroom corner grid for cars / houses / mixed
-          interior = items.slice(0, 6).map((it, idx) => {
-            const col = idx % 3;
-            const row = Math.floor(idx / 3);
-            const cx = 72 + col * 88;
-            const cy = 112 + row * 48;
-            const strokeCol = it.is_free ? "#f59e0b" : "#34d399";
-            return `<g>
-              <rect x="${cx - 32}" y="${cy - 20}" width="64" height="40" rx="8" fill="rgba(15,23,42,0.85)" stroke="${strokeCol}" stroke-width="1.8"/>
-              <text x="${cx}" y="${cy + 6}" text-anchor="middle" font-size="24">${it.icon || "🎁"}</text>
-            </g>`;
+          const orderedSlots = ["decor", "desk", "monitor", "pc_tower", "peripherals", "chair"];
+          piecesHtml = orderedSlots.map((slotName) => {
+            const it = bySlot[slotName];
+            if (!it || !it.img) return "";
+            const freeCls = it.is_free ? "is-free-piece" : "is-pro-piece";
+            return `<img src="${esc(it.img)}" alt="${esc(it.name)}" class="auc-room-piece slot-${slotName} ${freeCls}" title="${esc(it.name)}">`;
           }).join("");
+        } else {
+          piecesHtml = `<div class="auc-showroom-items">${items.slice(0, 6).map((it) =>
+            `<span class="auc-showroom-badge ${it.is_free ? "is-free" : ""}">${it.icon || "🎁"}</span>`
+          ).join("")}</div>`;
+        }
+
+        let floatTag = "";
+        if (banner && banner.seat === p.seat) {
+          let fText = "";
+          if (banner.kind === "bid") fText = `🔥 زايد +${banner.amount}$!`;
+          else if (banner.kind === "pass") fText = "⏭️ روح!";
+          else if (banner.kind === "sold") fText = `🔨 اشترى بـ ${banner.total}$!`;
+          if (fText) floatTag = `<div class="auc-room-float-tag is-${esc(banner.kind)}" data-seq="${banner.seq || 0}">${fText}</div>`;
         }
 
         const chipsHtml = items.length
@@ -422,17 +334,12 @@
                 <span class="badge badge-points">🏆 ${score}$</span>
               </div>
             </div>
-            <svg class="auc-room-svg" viewBox="0 0 320 205" role="img" aria-label="غرفة ${esc(p.username)}">
-              <!-- Empty 3D Room Corner -->
-              <polygon points="0,0 160,18 160,145 0,188" fill="#1e293b"/>
-              <polygon points="160,18 320,0 320,188 160,145" fill="#17253b"/>
-              <polygon points="0,188 160,145 320,188 320,205 0,205" fill="#0f172a"/>
-              <line x1="160" y1="18" x2="160" y2="145" stroke="#334155" stroke-width="2"/>
-              <line x1="0" y1="188" x2="160" y2="145" stroke="#475569" stroke-width="2"/>
-              <line x1="160" y1="145" x2="320" y2="188" stroke="#475569" stroke-width="2"/>
-              ${interior}
-              ${empty ? '<text x="160" y="108" text-anchor="middle" fill="#64748b" font-size="13" font-weight="700">زاوية غرفة فارغة تماماً</text>' : ""}
-            </svg>
+            <div class="auc-room-stage">
+              <img src="/static/images/auction/room_empty.png" alt="زاوية الغرفة" class="auc-room-bg">
+              ${piecesHtml}
+              ${floatTag}
+              ${empty ? '<div class="auc-room-empty-pill">زاوية غرفة فارغة — لا يوجد شيء بعد</div>' : ""}
+            </div>
             <div class="auc-room-chips">${chipsHtml}</div>
           </div>`;
       }
@@ -476,6 +383,10 @@
         const wonAll = st.won_items || [];
         const budgets = st.budgets || [];
         const scores = st.scores || [];
+        const banner = st.last_bid_banner;
+        const bannerHtml = banner && banner.text
+          ? `<div class="auc-live-banner is-${esc(banner.kind || "bid")}" data-seq="${banner.seq || 0}">${esc(banner.text)}</div>`
+          : "";
         const roomsHtml = room.players.map((p) =>
           renderAuctionRoomCard(
             p,
@@ -484,11 +395,17 @@
             scores[p.seat] ?? 0,
             p.seat === room.my_seat,
             !finished && st.turn_seat === p.seat,
-            st.category || ""
+            st.category || "",
+            banner
           )
         ).join("");
 
+        const itemVisualHtml = curItem && curItem.img
+          ? `<img src="${esc(curItem.img)}" alt="${esc(curItem.name || "")}" class="auc-showcase-img">`
+          : `<div class="auc-item-ico">${(curItem && curItem.icon) || "🎁"}</div>`;
+
         stageEl.innerHTML = `
+          ${bannerHtml}
           ${myTurn ? '<div class="turn-now-pill">⚡ دورك للمزايدة الآن!</div>' : ""}
           ${curItem ? `
             <div class="card auc-stage-card">
@@ -496,7 +413,7 @@
                 <span class="badge badge-category">${esc(st.category_label || "مزاد")}</span>
                 <span class="badge badge-points">القطعة ${(st.item_idx || 0) + 1} / ${st.items_total || 6}</span>
               </div>
-              <div class="auc-item-ico">${curItem.icon || "🎁"}</div>
+              ${itemVisualHtml}
               <h2 class="auc-item-title">${esc(curItem.name || "")}</h2>
               <p class="muted small-note">${esc(curItem.hint || "")}</p>
               <div class="auc-bid-bar">

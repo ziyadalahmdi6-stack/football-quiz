@@ -322,6 +322,13 @@
     renderClocks();
   }
 
+  const PROMO_META = [
+    { pt: "q", title: "الملكة (الوزير)", desc: "تتحرك في كل الاتجاهات" },
+    { pt: "r", title: "القلعة (الروك)", desc: "يمين ويسار وفوق وتحت" },
+    { pt: "b", title: "الفيل", desc: "يتحرك قطرياً (مائل)" },
+    { pt: "n", title: "الحصان", desc: "يقفز على شكل حرف L" },
+  ];
+
   function needsPromotion(fromSq, toSq) {
     const piece = engine.getPiece(fromSq);
     if (!piece || piece.type !== "p") return false;
@@ -329,29 +336,48 @@
     return (piece.color === "w" && toRank === 8) || (piece.color === "b" && toRank === 1);
   }
 
-  function showPromotionDialog(color, fromSq, toSq) {
-    // Verify at least one legal promotion exists before showing modal
-    if (!engine.needsPromotion(fromSq, toSq)) {
+  function showPromotionDialog(color, fromSq, toSq, useFree = false) {
+    if (!useFree && !engine.needsPromotion(fromSq, toSq)) {
+      selectedSq = null;
+      renderBoard();
+      return;
+    }
+    if (useFree && !needsPromotion(fromSq, toSq)) {
       selectedSq = null;
       renderBoard();
       return;
     }
 
-    pendingPromo = { from: fromSq, to: toSq };
+    pendingPromo = { from: fromSq, to: toSq, useFree };
     promoChoicesEl.innerHTML = "";
-    ["q", "r", "b", "n"].forEach((pt) => {
+    PROMO_META.forEach(({ pt, title, desc }) => {
       const btn = document.createElement("button");
       btn.type = "button";
       btn.className = "promo-choice-btn";
-      btn.innerHTML = window.ChessAssets.getSvg(color, pt);
+      btn.innerHTML = `
+        <span class="promo-svg-box">${window.ChessAssets.getSvg(color, pt)}</span>
+        <strong class="promo-title">${title}</strong>
+        <span class="promo-desc">${desc}</span>
+      `;
       btn.addEventListener("click", () => {
         const moveReq = pendingPromo;
         pendingPromo = null;
         promoModal.classList.add("hidden");
-        if (moveReq) submitMove(moveReq.from, moveReq.to, pt);
+        if (moveReq) submitMove(moveReq.from, moveReq.to, pt, moveReq.useFree);
       });
       promoChoicesEl.appendChild(btn);
     });
+    const cancelBtn = document.createElement("button");
+    cancelBtn.type = "button";
+    cancelBtn.className = "btn btn-outline btn-sm promo-cancel-btn";
+    cancelBtn.textContent = "✖ إلغاء";
+    cancelBtn.addEventListener("click", () => {
+      pendingPromo = null;
+      selectedSq = null;
+      promoModal.classList.add("hidden");
+      renderBoard();
+    });
+    promoChoicesEl.appendChild(cancelBtn);
     promoModal.classList.remove("hidden");
   }
 
@@ -457,7 +483,12 @@
           return;
         }
         previewSq = null;
-        submitMove(selectedSq, sq, undefined, true);
+        if (needsPromotion(selectedSq, sq)) {
+          const mp = engine.getPiece(selectedSq);
+          showPromotionDialog(mp ? mp.color : serverState.my_color, selectedSq, sq, true);
+        } else {
+          submitMove(selectedSq, sq, undefined, true);
+        }
         return;
       }
 

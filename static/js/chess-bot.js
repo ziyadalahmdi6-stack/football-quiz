@@ -293,32 +293,71 @@
     }, 3000);
   }
 
+  const PROMO_META = [
+    { pt: "q", title: "الملكة (الوزير)", desc: "تتحرك في كل الاتجاهات" },
+    { pt: "r", title: "القلعة (الروك)", desc: "يمين ويسار وفوق وتحت" },
+    { pt: "b", title: "الفيل", desc: "يتحرك قطرياً (مائل)" },
+    { pt: "n", title: "الحصان", desc: "يقفز على شكل حرف L" },
+  ];
+
+  function isFreePawnPromotion(fromSq, toSq) {
+    const piece = engine.getPiece(fromSq);
+    if (!piece || piece.type !== "p") return false;
+    const toRank = Number(toSq[1]);
+    return (piece.color === "w" && toRank === 8) || (piece.color === "b" && toRank === 1);
+  }
+
   function needsPromotion(fromSq, toSq) {
     return engine.needsPromotion(fromSq, toSq);
   }
 
-  function showPromotionDialog(fromSq, toSq) {
-    if (!engine.needsPromotion(fromSq, toSq)) {
+  function showPromotionDialog(fromSq, toSq, useFree = false) {
+    if (!useFree && !engine.needsPromotion(fromSq, toSq)) {
       selectedSq = null;
       renderBoard();
       return;
     }
+    const piece = engine.getPiece(fromSq);
+    if (useFree && !isFreePawnPromotion(fromSq, toSq)) {
+      selectedSq = null;
+      renderBoard();
+      return;
+    }
+    const pieceColor = (useFree && piece) ? piece.color : playerColor;
 
-    pendingPromo = { from: fromSq, to: toSq };
+    pendingPromo = { from: fromSq, to: toSq, useFree };
     promoChoicesEl.innerHTML = "";
-    ["q", "r", "b", "n"].forEach((pt) => {
+    PROMO_META.forEach(({ pt, title, desc }) => {
       const btn = document.createElement("button");
       btn.type = "button";
       btn.className = "promo-choice-btn";
-      btn.innerHTML = window.ChessAssets.getSvg(playerColor, pt);
+      btn.innerHTML = `
+        <span class="promo-svg-box">${window.ChessAssets.getSvg(pieceColor, pt)}</span>
+        <strong class="promo-title">${title}</strong>
+        <span class="promo-desc">${desc}</span>
+      `;
       btn.addEventListener("click", () => {
         const req = pendingPromo;
         pendingPromo = null;
         promoModal.classList.add("hidden");
-        if (req) playHumanMove(req.from, req.to, pt);
+        if (req) {
+          if (req.useFree) playFreeHumanMove(req.from, req.to, pt);
+          else playHumanMove(req.from, req.to, pt);
+        }
       });
       promoChoicesEl.appendChild(btn);
     });
+    const cancelBtn = document.createElement("button");
+    cancelBtn.type = "button";
+    cancelBtn.className = "btn btn-outline btn-sm promo-cancel-btn";
+    cancelBtn.textContent = "✖ إلغاء";
+    cancelBtn.addEventListener("click", () => {
+      pendingPromo = null;
+      selectedSq = null;
+      promoModal.classList.add("hidden");
+      renderBoard();
+    });
+    promoChoicesEl.appendChild(cancelBtn);
     promoModal.classList.remove("hidden");
   }
 
@@ -391,7 +430,11 @@
           return;
         }
         previewSq = null;
-        playFreeHumanMove(selectedSq, sq, undefined);
+        if (isFreePawnPromotion(selectedSq, sq)) {
+          showPromotionDialog(selectedSq, sq, true);
+        } else {
+          playFreeHumanMove(selectedSq, sq, undefined);
+        }
         return;
       }
 
