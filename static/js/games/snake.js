@@ -23,6 +23,9 @@
   const rotateBtn = document.getElementById("snake-rotate-btn");
   const exitRotateBtn = document.getElementById("snake-exit-rotate-btn");
   const privGodBtn = document.getElementById("priv-snake-god-btn");
+  const boardCard = document.getElementById("snake-board-card");
+  const boardToggleBtn = document.getElementById("snake-board-toggle-btn");
+  const boardCloseBtn = document.getElementById("snake-board-close-btn");
 
   let snake = [];
   let dir = { x: 1, y: 0 };
@@ -50,9 +53,10 @@
   function updateSidewaysUI(on) {
     isManualRotated = !!on;
     if (phoneCard) phoneCard.classList.toggle("snake-sideways-mode", isManualRotated);
+    document.body.classList.toggle("snake-sideways-open", isManualRotated);
     if (exitRotateBtn) exitRotateBtn.classList.toggle("hidden", !isManualRotated);
     if (rotateBtn) {
-      rotateBtn.textContent = isManualRotated ? "📱 خروج من الوضع الجانبي" : "🔄 الشاشة على الجنب";
+      rotateBtn.textContent = isManualRotated ? "📱 عادي" : "🔄 تدوير";
     }
   }
 
@@ -61,6 +65,24 @@
   }
   if (exitRotateBtn) {
     exitRotateBtn.addEventListener("click", () => updateSidewaysUI(false));
+  }
+
+  function setBoardModal(open) {
+    if (!boardCard) return;
+    boardCard.classList.toggle("is-open", !!open);
+  }
+  if (boardToggleBtn) {
+    boardToggleBtn.addEventListener("click", () => {
+      if (boardCard) setBoardModal(!boardCard.classList.contains("is-open"));
+    });
+  }
+  if (boardCloseBtn) {
+    boardCloseBtn.addEventListener("click", () => setBoardModal(false));
+  }
+  if (boardCard) {
+    boardCard.addEventListener("click", (e) => {
+      if (e.target === boardCard) setBoardModal(false);
+    });
   }
 
   function beep(freq, dur) {
@@ -362,6 +384,11 @@
   }
 
   document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") {
+      setBoardModal(false);
+      if (isManualRotated) updateSidewaysUI(false);
+      return;
+    }
     const map = {
       ArrowUp: "U", w: "U", W: "U",
       ArrowDown: "D", s: "D", S: "D",
@@ -375,7 +402,13 @@
   });
 
   document.querySelectorAll(".dpad-btn[data-dir]").forEach((btn) => {
-    btn.addEventListener("click", () => setDirection(btn.dataset.dir));
+    btn.addEventListener("pointerdown", (e) => {
+      e.preventDefault();
+      setDirection(btn.dataset.dir);
+    });
+    btn.addEventListener("click", (e) => {
+      if (e.detail === 0) setDirection(btn.dataset.dir);
+    });
   });
 
   // Swipe support (automatically compensates if user toggled 90deg CSS sideways rotation)

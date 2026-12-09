@@ -304,117 +304,23 @@
           `).join("")}</div>
         </div>`;
     } else if (gt === "auction") {
-      function renderStreetCarSvg(p, bySlot, empty, justAddedSlot) {
-        const carBody = bySlot.car_body;
+      function renderCarPhotoScene(p, bySlot, empty, justAddedSlot) {
+        const orderedSlots = ["lights", "engine", "spoiler", "car_body", "wheels"];
         const paint = bySlot.paint;
-        const wheels = bySlot.wheels;
-        const spoiler = bySlot.spoiler;
-        const lights = bySlot.lights;
-        const engine = bySlot.engine;
-
-        let carLayer = "";
-        if (!carBody) {
-          carLayer = `<rect x="52" y="88" width="256" height="32" rx="16" fill="rgba(15,23,42,0.86)" stroke="#64748b"/>
-            <text x="180" y="109" text-anchor="middle" fill="#cbd5e1" font-size="12.5" font-weight="700">الشارع فارغ — زايد على السيارة أولاً! 🏎️</text>`;
-        } else {
-          let bodyGrad = carBody.tier === "pro" ? "#e11d48" : (carBody.tier === "mid" ? "#0284c7" : "#64748b");
-          let roofGrad = "#334155";
-          let carGlow = "";
-          if (paint) {
-            if (paint.tier === "pro") {
-              bodyGrad = "url(#carGoldGrad)"; roofGrad = "#f59e0b";
-              carGlow = '<ellipse cx="180" cy="178" rx="125" ry="12" fill="rgba(250,204,21,0.25)"/>';
-            } else if (paint.tier === "mid") {
-              bodyGrad = "url(#carBlueGrad)"; roofGrad = "#0284c7";
-            } else if (paint.tier === "basic") {
-              bodyGrad = "#e2e8f0"; roofGrad = "#cbd5e1";
-            } else {
-              bodyGrad = "#64748b"; roofGrad = "#475569";
-            }
-          }
-
-          const rimColor = wheels ? (wheels.tier === "pro" ? "#facc15" : (wheels.tier === "mid" ? "#38bdf8" : "#cbd5e1")) : "#64748b";
-          const caliperColor = (wheels && wheels.tier === "pro") ? "#ef4444" : "#334155";
-
-          let underglow = "";
-          let headlightBeam = "";
-          if (lights) {
-            headlightBeam = `<polygon points="282,146 360,126 360,174 282,158" fill="${lights.tier === "pro" ? "rgba(56,189,248,0.28)" : "rgba(254,240,138,0.22)"}"/>`;
-            if (lights.tier === "pro") {
-              underglow = `<ellipse cx="180" cy="176" rx="115" ry="9" fill="#22d3ee" opacity="0.6"/>
-                <ellipse cx="180" cy="176" rx="85" ry="6" fill="#e879f9" opacity="0.6"/>`;
-            }
-          }
-
-          let spoilerSvg = "";
-          if (spoiler) {
-            if (spoiler.tier === "pro") {
-              spoilerSvg = `<path d="M56,125 L40,98 L72,102 L68,125 Z" fill="#0f172a" stroke="#facc15" stroke-width="2"/>
-                <rect x="34" y="95" width="44" height="6" rx="2" fill="#1e293b" stroke="#facc15" stroke-width="1.5"/>`;
-            } else if (spoiler.tier === "mid") {
-              spoilerSvg = `<polygon points="56,126 48,108 70,110 66,126" fill="#0f172a" stroke="#38bdf8" stroke-width="1.5"/>
-                <rect x="44" y="106" width="32" height="5" rx="2" fill="#334155"/>`;
-            } else {
-              spoilerSvg = `<rect x="52" y="118" width="22" height="5" rx="2" fill="#94a3b8"/>`;
-            }
-          }
-
-          let engineSvg = "";
-          if (engine) {
-            if (engine.tier === "pro") {
-              engineSvg = `<polygon points="48,158 10,152 24,162 12,168 48,164" fill="#38bdf8"/>
-                <polygon points="48,159 22,158 26,163 48,162" fill="#fde047"/>
-                <rect x="206" y="114" width="28" height="10" rx="3" fill="#0f172a" stroke="#facc15" stroke-width="1.5"/>`;
-            } else if (engine.tier === "mid") {
-              engineSvg = `<polygon points="48,158 22,154 28,163 48,163" fill="#f97316" opacity="0.85"/>
-                <circle cx="54" cy="161" r="4" fill="#cbd5e1"/><circle cx="62" cy="161" r="4" fill="#cbd5e1"/>`;
-            } else {
-              engineSvg = `<rect x="49" y="158" width="12" height="5" rx="2" fill="#94a3b8"/>`;
-            }
-          }
-
-          const bodyPath = carBody.tier === "pro"
-            ? "M52,158 L60,128 L112,120 L152,92 L232,92 L274,124 L314,138 L314,158 Z"
-            : (carBody.tier === "basic" || carBody.tier === "junk")
-              ? "M58,158 L62,126 L104,124 L134,98 L234,98 L266,126 L302,136 L304,158 Z"
-              : "M56,158 L62,130 L108,125 L148,96 L230,96 L268,126 L304,136 L308,158 Z";
-
-          carLayer = `<g class="${justAddedSlot === "car_body" ? "auc-car-enter" : ""}">
-            ${carGlow}
-            ${underglow}
-            ${headlightBeam}
-            ${spoilerSvg}
-            ${engineSvg}
-            <path d="${bodyPath}" fill="${bodyGrad}" stroke="#0f172a" stroke-width="2"/>
-            <path d="M120,124 L152,101 L222,101 L252,124 Z" fill="#0f172a" stroke="${roofGrad}" stroke-width="1.5" opacity="0.88"/>
-            <line x1="184" y1="101" x2="184" y2="124" stroke="#334155" stroke-width="2"/>
-            <polygon points="288,136 306,140 304,148 286,145" fill="${lights ? "#7dd3fc" : "#fef08a"}"/>
-            <rect x="57" y="136" width="12" height="7" rx="2" fill="#ef4444"/>
-            <circle cx="110" cy="160" r="21" fill="#020617" stroke="#334155" stroke-width="3"/>
-            <circle cx="110" cy="160" r="13" fill="none" stroke="${rimColor}" stroke-width="3"/>
-            <circle cx="110" cy="160" r="5" fill="${caliperColor}"/>
-            <circle cx="255" cy="160" r="21" fill="#020617" stroke="#334155" stroke-width="3"/>
-            <circle cx="255" cy="160" r="13" fill="none" stroke="${rimColor}" stroke-width="3"/>
-            <circle cx="255" cy="160" r="5" fill="${caliperColor}"/>
-          </g>`;
-        }
-
-        return `<svg class="auc-room-svg" viewBox="0 0 360 230" role="img" aria-label="سيارة ${esc(p.username)} في الشارع">
-          <defs>
-            <linearGradient id="carSkyGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#020617"/><stop offset="100%" stop-color="#1e1b4b"/></linearGradient>
-            <linearGradient id="carBlueGrad" x1="0" y1="0" x2="1" y2="0.4"><stop offset="0%" stop-color="#0369a1"/><stop offset="50%" stop-color="#38bdf8"/><stop offset="100%" stop-color="#0284c7"/></linearGradient>
-            <linearGradient id="carGoldGrad" x1="0" y1="0" x2="1" y2="0.4"><stop offset="0%" stop-color="#b45309"/><stop offset="50%" stop-color="#facc15"/><stop offset="100%" stop-color="#a855f7"/></linearGradient>
-          </defs>
-          <rect width="360" height="145" fill="url(#carSkyGrad)"/>
-          <polygon points="0,145 0,92 32,92 32,70 68,70 68,104 95,104 95,60 135,60 135,98 175,98 175,78 215,78 215,108 255,108 255,64 298,64 298,95 360,95 360,145" fill="#0f172a"/>
-          <line x1="60" y1="145" x2="60" y2="52" stroke="#475569" stroke-width="3"/><circle cx="68" cy="54" r="5" fill="#fde047"/>
-          <line x1="300" y1="145" x2="300" y2="52" stroke="#475569" stroke-width="3"/><circle cx="292" cy="54" r="5" fill="#fde047"/>
-          <rect y="145" width="360" height="85" fill="#1e293b"/>
-          <rect y="145" width="360" height="5" fill="#64748b"/>
-          <line x1="15" y1="195" x2="75" y2="195" stroke="#facc15" stroke-width="4" stroke-dasharray="36 24"/>
-          <line x1="95" y1="195" x2="345" y2="195" stroke="#facc15" stroke-width="4" stroke-dasharray="36 24"/>
-          ${carLayer}
-        </svg>`;
+        const paintCls = paint ? `paint-${esc(paint.tier || "basic")}` : "";
+        const piecesHtml = orderedSlots.map((slotName) => {
+          const it = bySlot[slotName];
+          if (!it || !it.img) return "";
+          const isSwap = justAddedSlot === slotName || (justAddedSlot === "paint" && slotName === "car_body");
+          const animCls = isSwap ? "is-photo-swap" : "";
+          const extraCls = slotName === "car_body" ? paintCls : "";
+          return `<img src="${esc(it.img)}" alt="${esc(it.name)}" class="auc-car-layer slot-${slotName} ${extraCls} ${animCls}" title="${esc(it.name)}">`;
+        }).join("");
+        return `<div class="auc-room-stage is-photo-room is-car-street">
+          <img src="/static/images/auction/car_street_empty.png" alt="الشارع" class="auc-room-bg">
+          ${piecesHtml}
+          ${!bySlot.car_body ? '<div class="auc-room-empty-pill">الشارع فارغ — زايد على السيارة أولاً! 🏎️</div>' : ""}
+        </div>`;
       }
 
       function renderApartmentSvg(p, bySlot, empty) {
@@ -489,19 +395,42 @@
       }
 
       function renderSetupPhotoScene(p, bySlot, empty, justAddedSlot) {
-        const orderedSlots = ["decor", "desk", "monitor", "pc_tower", "peripherals", "chair"];
+        const orderedSlots = ["decor", "desk", "pc_tower", "monitor", "peripherals", "chair"];
         const piecesHtml = orderedSlots.map((slotName) => {
           const it = bySlot[slotName];
           if (!it || !it.img) return "";
-          const freeCls = it.is_free ? "is-free-piece" : "is-pro-piece";
-          const animCls = justAddedSlot === slotName ? "is-just-added" : "";
-          return `<img src="${esc(it.img)}" alt="${esc(it.name)}" class="auc-room-piece slot-${slotName} ${freeCls} ${animCls}" title="${esc(it.name)}">`;
+          const animCls = justAddedSlot === slotName ? "is-photo-swap" : "";
+          return `<img src="${esc(it.img)}" alt="${esc(it.name)}" class="auc-room-layer slot-${slotName} ${animCls}" title="${esc(it.name)}">`;
         }).join("");
-        return `<div class="auc-room-stage">
+        return `<div class="auc-room-stage is-photo-room">
           <img src="/static/images/auction/room_empty.png" alt="زاوية الغرفة" class="auc-room-bg">
           ${piecesHtml}
-          ${empty ? '<div class="auc-room-empty-pill">زاوية غرفة فارغة — نبدأ بالطاولة!</div>' : ""}
+          ${empty ? '<div class="auc-room-empty-pill">غرفة فارغة — ابدأ المزايدة!</div>' : ""}
         </div>`;
+      }
+
+      function renderAuctionSilhouette(slotName) {
+        const S = {
+          desk: '<rect x="10" y="24" width="44" height="5" rx="1.5"/><path d="M14 29v19M50 29v19M18 35h28" stroke="#0f172a" stroke-width="3.2" fill="none" stroke-linecap="round"/>',
+          chair: '<rect x="22" y="12" width="20" height="22" rx="4"/><rect x="19" y="34" width="26" height="5" rx="2"/><path d="M32 39v9M22 48h20" stroke="#0f172a" stroke-width="3.2" fill="none" stroke-linecap="round"/>',
+          monitor: '<rect x="12" y="14" width="40" height="25" rx="3" fill="none" stroke="#0f172a" stroke-width="3.5"/><path d="M32 39v8M22 47h20" stroke="#0f172a" stroke-width="3.5" fill="none" stroke-linecap="round"/>',
+          pc_tower: '<rect x="19" y="11" width="26" height="42" rx="3" fill="none" stroke="#0f172a" stroke-width="3.3"/><circle cx="32" cy="24" r="5" fill="none" stroke="#0f172a" stroke-width="2.5"/><circle cx="32" cy="37" r="5" fill="none" stroke="#0f172a" stroke-width="2.5"/><line x1="25" y1="47" x2="39" y2="47" stroke="#0f172a" stroke-width="2.5"/>',
+          peripherals: '<rect x="10" y="26" width="30" height="12" rx="2.5" fill="none" stroke="#0f172a" stroke-width="3"/><rect x="44" y="24" width="10" height="15" rx="5" fill="none" stroke="#0f172a" stroke-width="3"/>',
+          decor: '<path d="M32 13l-8 10h16zM32 23v18M25 41h14" fill="none" stroke="#0f172a" stroke-width="2.8" stroke-linejoin="round"/><rect x="12" y="29" width="9" height="15" rx="1.5" fill="none" stroke="#0f172a" stroke-width="2.5"/><rect x="43" y="28" width="10" height="14" rx="1.5" fill="none" stroke="#0f172a" stroke-width="2.5"/>',
+          car_body: '<path d="M10 36l6-11h24l10 7 4 4v6H10z" fill="none" stroke="#0f172a" stroke-width="3" stroke-linejoin="round"/><circle cx="20" cy="43" r="5"/><circle cx="44" cy="43" r="5"/>',
+          wheels: '<circle cx="32" cy="32" r="17" fill="none" stroke="#0f172a" stroke-width="3.5"/><circle cx="32" cy="32" r="7" fill="none" stroke="#0f172a" stroke-width="2.8"/>',
+          paint: '<path d="M16 36l16-16 10 10-16 16H16zM36 16l6-4 4 4-4 6z" fill="none" stroke="#0f172a" stroke-width="3" stroke-linejoin="round"/>',
+          spoiler: '<path d="M12 24h40l-4 7H16zM22 31v13M42 31v13" fill="none" stroke="#0f172a" stroke-width="3" stroke-linejoin="round"/>',
+          lights: '<ellipse cx="32" cy="32" rx="18" ry="10" fill="none" stroke="#0f172a" stroke-width="3.2"/><path d="M22 32h20" stroke="#0f172a" stroke-width="2.5"/>',
+          engine: '<rect x="14" y="20" width="36" height="24" rx="4" fill="none" stroke="#0f172a" stroke-width="3"/><path d="M22 14h20M22 44v6M42 44v6" stroke="#0f172a" stroke-width="3"/>',
+          bed: '<rect x="10" y="26" width="44" height="16" rx="3" fill="none" stroke="#0f172a" stroke-width="3"/><rect x="13" y="20" width="14" height="6" rx="2"/>',
+          sofa: '<path d="M12 26v-6h40v6M10 26h44v14H10z" fill="none" stroke="#0f172a" stroke-width="3" stroke-linejoin="round"/>',
+          tv: '<rect x="10" y="16" width="44" height="26" rx="3" fill="none" stroke="#0f172a" stroke-width="3.2"/><line x1="22" y1="47" x2="42" y2="47" stroke="#0f172a" stroke-width="3"/>',
+          ac: '<rect x="10" y="20" width="44" height="16" rx="3" fill="none" stroke="#0f172a" stroke-width="3"/><path d="M18 42l-2 6M32 42v6M46 42l2 6" stroke="#0f172a" stroke-width="2.5"/>',
+          carpet: '<rect x="12" y="18" width="40" height="28" rx="2" fill="none" stroke="#0f172a" stroke-width="3"/><rect x="19" y="24" width="26" height="16" rx="1" fill="none" stroke="#0f172a" stroke-width="2"/>',
+        };
+        const path = S[slotName] || S.decor;
+        return `<svg viewBox="0 0 64 64" width="44" height="44" fill="#0f172a" aria-hidden="true">${path}</svg>`;
       }
 
       function renderAuctionRoomCard(p, items, cash, score, isMe, isTurn, category, banner, justAdded, justAddedSlot) {
@@ -511,7 +440,7 @@
 
         let sceneHtml = "";
         if (category === "cars") {
-          sceneHtml = renderStreetCarSvg(p, bySlot, empty, justAddedSlot);
+          sceneHtml = renderCarPhotoScene(p, bySlot, empty, justAddedSlot);
         } else if (category === "houses") {
           sceneHtml = renderApartmentSvg(p, bySlot, empty);
         } else if (category === "pc") {
@@ -535,28 +464,24 @@
           if (fText) floatTag = `<div class="auc-room-float-tag is-${esc(banner.kind)}" data-seq="${banner.seq || 0}">${fText}</div>`;
         }
 
-        const magicSweepHtml = justAdded
-          ? `<div class="auc-magic-flash" data-cnt="${items.length}" aria-hidden="true"><span>✨ تمت الإضافة!</span></div>`
-          : "";
-
         const chipsHtml = items.length
           ? items.map((it) => `<span class="auc-won-chip ${it.is_free ? "is-free" : ""}">${it.icon} ${esc(it.name)} (${it.is_free ? "🎁 مجاني" : `${it.paid}$`} | قيمة ${it.value}$)</span>`).join("")
           : '<span class="muted small-note">لا توجد مقتنيات بعد</span>';
 
+        const frameCls = p.seat === 0 ? "auc-frame-blue" : "auc-frame-orange";
+        const spentCls = cash < 100 ? "is-spent" : "is-full";
+
         return `
-          <div class="card auc-room-box ${isTurn ? "is-turn" : ""} ${isMe ? "is-mine" : ""} ${justAdded ? "is-updated" : ""}">
+          <div class="card auc-room-box ${isTurn ? "is-turn" : ""} ${isMe ? "is-mine" : ""}">
             <div class="auc-room-head">
               <strong>${isMe ? "👤" : (p.is_bot ? "🤖" : "👥")} ${esc(p.username)}</strong>
-              <div>
-                <span class="badge badge-ok">💵 ${formatCash(cash)}</span>
-                <span class="badge badge-points">🏆 ${score}$</span>
-              </div>
+              <span class="badge badge-points">🏆 ${score}$</span>
             </div>
-            <div class="auc-scene-wrap">
+            <div class="auc-scene-wrap ${frameCls}">
               ${sceneHtml}
-              ${magicSweepHtml}
               ${floatTag}
             </div>
+            <div class="auc-big-budget ${spentCls}" dir="ltr">${formatCash(cash)}</div>
             <div class="auc-room-chips">${chipsHtml}</div>
           </div>`;
       }
@@ -567,7 +492,7 @@
         stageEl.innerHTML = `
           <div class="card auc-stage-card">
             <h2 style="margin-bottom:0.35rem;">🔨 اختر نوع المزاد اليوم!</h2>
-            <p class="muted small-note" style="margin-bottom:0.9rem;">تبدأ بمبلغ <strong>100$</strong> — كل جولة تطلع قطعة عشوائية (عادية أو متوسطة أو فاخرة)، والخاسر يأخذ هدية عشوائية!</p>
+            <p class="muted small-note" style="margin-bottom:0.9rem;">تبدأ بمبلغ <strong>100$</strong> — كل جولة تطلع قطعة عشوائية، ومن لم يفز بالمزايدة يروح يشتري لنفسه قطعة من رصيده!</p>
             <div class="auc-cat-grid">
               <button type="button" class="auc-cat-card" data-act="auction_cat" data-cat="pc">
                 <span class="auc-cat-ico">🖥️</span>
@@ -593,7 +518,8 @@
           </div>`;
       } else {
         const curItem = st.current_item;
-        const myTurn = !finished && st.turn_seat === room.my_seat && !(st.passed || [])[room.my_seat];
+        const isSelfBuy = phase === "self_buy";
+        const myTurn = !finished && (isSelfBuy ? st.turn_seat === room.my_seat : (st.turn_seat === room.my_seat && !(st.passed || [])[room.my_seat]));
         const myBudget = (st.budgets || [])[room.my_seat] ?? 100;
         const curBid = st.current_bid || 0;
         const hb = st.highest_bidder;
@@ -605,6 +531,8 @@
         const bannerHtml = banner && banner.text
           ? `<div class="auc-live-banner is-${esc(banner.kind || "bid")}" data-seq="${banner.seq || 0}">${esc(banner.text)}</div>`
           : "";
+        const turnPlayer = (st.turn_seat !== null && st.turn_seat !== undefined && room.players[st.turn_seat]) ? room.players[st.turn_seat] : null;
+        const turnPlayerName = turnPlayer ? turnPlayer.username : "الخصم";
         const roomsHtml = room.players.map((p) => {
           const items = wonAll[p.seat] || [];
           const prevCnt = lastWonCounts[p.seat] || 0;
@@ -626,21 +554,53 @@
         }).join("");
 
         const tierLabel = curItem ? ({ basic: "⚪ عادي", mid: "🔵 متوسط", pro: "🌟 فاخر" }[curItem.tier] || "") : "";
-        const itemVisualHtml = curItem && curItem.img
-          ? `<img src="${esc(curItem.img)}" alt="${esc(curItem.name || "")}" class="auc-showcase-img">`
-          : `<div class="auc-item-ico">${(curItem && curItem.icon) || "🎁"}</div>`;
+        const vsClass = room.players.length === 2 ? "auc-vs-rooms" : "";
+        const centerHubHtml = curItem
+          ? `<div class="auc-center-hub ${vsClass ? "is-floating" : ""}">
+               <div class="auc-yellow-bid" dir="ltr">${curBid}$</div>
+               <div class="auc-center-circle" title="${esc(curItem.name || "")}">
+                 ${renderAuctionSilhouette(curItem.slot || "")}
+               </div>
+             </div>`
+          : "";
 
-        stageEl.innerHTML = `
-          ${bannerHtml}
-          ${myTurn ? '<div class="turn-now-pill">⚡ دورك للمزايدة الآن!</div>' : ""}
-          ${curItem ? `
-            <div class="card auc-stage-card">
+        let bottomPanelHtml = "";
+        if (isSelfBuy && !finished) {
+          const sbOpts = st.self_buy_options || [];
+          const minSbPrice = sbOpts.length ? Math.min(...sbOpts.map((o) => o.price || 0)) : 0;
+          if (myTurn) {
+            const tierTag = { basic: "⚪ اقتصادي", mid: "🔵 متوسط", pro: "🌟 فاخر" };
+            const cardsHtml = sbOpts.map((o, idx) => {
+              const canBuy = myBudget >= o.price || (myBudget < minSbPrice && idx === 0);
+              const showPrice = myBudget < o.price && myBudget < minSbPrice && idx === 0 ? myBudget : o.price;
+              return `<button type="button" class="auc-selfbuy-card is-${esc(o.tier || "basic")}" data-act="auction_self_buy" data-opt-idx="${idx}" ${!canBuy ? "disabled" : ""}>
+                <span class="auc-sb-tier">${tierTag[o.tier] || "🛒"}</span>
+                <span class="auc-sb-ico">${o.icon || "🛒"}</span>
+                <strong class="auc-sb-name">${esc(o.name || "")}</strong>
+                <span class="auc-sb-price">${showPrice > 0 ? `${showPrice}$` : "🎁 مجاني (رصيد 0$)"}</span>
+              </button>`;
+            }).join("");
+            bottomPanelHtml = `
+              <div class="card auc-stage-card auc-selfbuy-stage" style="margin-top:0.65rem;">
+                <h2 style="margin-bottom:0.25rem;">🛒 الآن دورك تروح تشتري لنفسك!</h2>
+                <p class="muted small-note" style="margin-bottom:0.8rem;">اختر القطعة المناسبة لميزانيتك (رصيدك المتبقي: <strong class="emerald">${formatCash(myBudget)}</strong>)</p>
+                <div class="auc-selfbuy-grid">${cardsHtml}</div>
+              </div>`;
+          } else {
+            bottomPanelHtml = `
+              <div class="card auc-stage-card" style="margin-top:0.65rem;">
+                <h3>🛒 بانتظار <strong>${esc(turnPlayerName)}</strong> يروح يشتري لنفسه قطعة من هذا القسم...</h3>
+              </div>`;
+          }
+        } else if (curItem) {
+          bottomPanelHtml = `
+            <div class="card auc-stage-card" style="margin-top:0.65rem;">
               <div class="auc-top-meta">
                 <span class="badge badge-category">${esc(st.category_label || "مزاد")}</span>
                 ${tierLabel ? `<span class="badge auc-tier-pill is-${esc(curItem.tier || "basic")}">${tierLabel}</span>` : ""}
                 <span class="badge badge-points">القطعة ${(st.item_idx || 0) + 1} / ${st.items_total || 6}</span>
               </div>
-              ${itemVisualHtml}
+              ${!vsClass ? centerHubHtml : ""}
               <h2 class="auc-item-title">${esc(curItem.name || "")}</h2>
               <p class="muted small-note">${esc(curItem.hint || "")}</p>
               <div class="auc-bid-bar">
@@ -649,14 +609,30 @@
                 <div><span class="muted small-note">رصيدك المتبقي</span><strong class="emerald" style="font-size:1.2rem; display:block;">${formatCash(myBudget)}</strong></div>
               </div>
               <div class="auc-actions">
-                <button type="button" class="btn btn-primary auc-btn" data-act="auction_bid" data-amt="1" ${(!myTurn || myBudget < curBid + 1) ? "disabled" : ""}>💵 زايد +1$</button>
-                <button type="button" class="btn btn-primary auc-btn auc-btn-5" data-act="auction_bid" data-amt="5" ${(!myTurn || myBudget < curBid + 5) ? "disabled" : ""}>💰 زايد +5$</button>
+                <button type="button" class="btn btn-primary auc-btn" data-act="auction_bid" data-amt="1" ${(!myTurn || myBudget < curBid + 1) ? "disabled" : ""}>💵 +1$</button>
+                <button type="button" class="btn btn-primary auc-btn auc-btn-5" data-act="auction_bid" data-amt="5" ${(!myTurn || myBudget < curBid + 5) ? "disabled" : ""}>💰 +5$</button>
+                <button type="button" class="btn btn-primary auc-btn" data-act="auction_bid" data-amt="10" ${(!myTurn || myBudget < curBid + 10) ? "disabled" : ""}>🔥 +10$</button>
+                <button type="button" class="btn btn-primary auc-btn" data-act="auction_bid" data-amt="25" ${(!myTurn || myBudget < curBid + 25) ? "disabled" : ""}>💎 +25$</button>
                 <button type="button" class="btn btn-danger-outline auc-btn" data-act="auction_pass" ${!myTurn ? "disabled" : ""}>⏭️ روح (انسحب)</button>
               </div>
-            </div>` : ""}
-          <div class="auc-rooms-grid">
-            ${roomsHtml}
-          </div>`;
+              <div class="auc-custom-bid-row">
+                <input type="number" id="auc-custom-bid-input" class="input-sm" min="1" max="${Math.max(1, myBudget - curBid)}" placeholder="اكتب أي مبلغ زيادة ($)" ${(!myTurn || myBudget < curBid + 1) ? "disabled" : ""}>
+                <button type="button" class="btn btn-primary btn-sm" data-act="auction_custom_bid" ${(!myTurn || myBudget < curBid + 1) ? "disabled" : ""}>💸 زايد بالمبلغ</button>
+              </div>
+            </div>`;
+        }
+
+        stageEl.innerHTML = `
+          <div class="auc-challenge-title">تحدي مين الأفضل؟</div>
+          ${bannerHtml}
+          <div class="auc-vs-arena">
+            <div class="auc-rooms-grid ${vsClass}">
+              ${roomsHtml}
+            </div>
+            ${vsClass ? centerHubHtml : ""}
+          </div>
+          ${myTurn ? `<div class="turn-now-pill" style="margin-top:0.75rem;">${isSelfBuy ? "🛒 دورك الآن: اختر قطعة تشتريها لنفسك!" : "⚡ دورك للمزايدة الآن!"}</div>` : ""}
+          ${bottomPanelHtml}`;
       }
     }
   }
@@ -689,7 +665,29 @@
       else if (act === "answer") sendAction({ type: "answer", opt: Number(el.dataset.opt) });
       else if (act === "auction_cat") sendAction({ type: "select_category", category: el.dataset.cat });
       else if (act === "auction_bid") sendAction({ type: "bid", amount: Number(el.dataset.amt) });
+      else if (act === "auction_custom_bid") {
+        const inp = document.getElementById("auc-custom-bid-input");
+        const amt = inp ? parseInt(inp.value, 10) : NaN;
+        if (!Number.isFinite(amt) || amt < 1) {
+          if (eventEl) eventEl.textContent = "⚠️ اكتب مبلغ زيادة صحيح (1$ فأكثر).";
+          return;
+        }
+        sendAction({ type: "bid", amount: amt });
+      }
       else if (act === "auction_pass") sendAction({ type: "pass" });
+      else if (act === "auction_self_buy") sendAction({ type: "self_buy", opt_idx: Number(el.dataset.optIdx) });
+    });
+
+    stageEl.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" && e.target && e.target.id === "auc-custom-bid-input") {
+        e.preventDefault();
+        const amt = parseInt(e.target.value, 10);
+        if (!Number.isFinite(amt) || amt < 1) {
+          if (eventEl) eventEl.textContent = "⚠️ اكتب مبلغ زيادة صحيح (1$ فأكثر).";
+          return;
+        }
+        sendAction({ type: "bid", amount: amt });
+      }
     });
   }
 

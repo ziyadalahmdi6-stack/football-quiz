@@ -159,7 +159,7 @@
     if (!addFlagPreview || !addFlagWrap) return;
     if (sourceType === "flag" && addFlagSelect && addFlagSelect.value) {
       if (addMapSelect) addMapSelect.value = "";
-      addFlagPreview.src = `/static/flags/${addFlagSelect.value}.svg`;
+      addFlagPreview.src = `/flag/${addFlagSelect.value}.svg`;
       addFlagWrap.classList.remove("hidden");
       return;
     }
@@ -182,11 +182,21 @@
     addMapSelect.addEventListener("change", () => updateAddMediaPreview("map"));
   }
 
-  // Quiz stage logic
+  // Quiz stage logic (6-option picker + live same-screen category & sub-category switcher)
   const stage = document.getElementById("quiz-stage");
   if (stage) {
-    const category = stage.dataset.category || "الكل";
+    let currentGroup = stage.dataset.group || "all";
+    let currentCategory = stage.dataset.category || "الكل";
+    const pickerScreen = document.getElementById("quiz-picker-screen");
+    const stageWrap = document.getElementById("quiz-stage-wrap");
+    const togglePickerBtn = document.getElementById("btn-toggle-quiz-picker");
+    const inlineDrawer = document.getElementById("inline-group-drawer");
+    const activeGroupBadge = document.getElementById("active-group-badge");
+    const groupStrip = document.getElementById("quiz-group-strip");
+    const subcatPillsWrap = document.getElementById("quiz-subcat-pills");
     const card = document.getElementById("question-card");
+    const completedCard = document.getElementById("completed-card");
+    const completedMsg = document.getElementById("completed-msg");
     const grid = document.getElementById("options-grid");
     const feedback = document.getElementById("feedback-banner");
     const feedbackTitle = document.getElementById("feedback-title");
@@ -194,6 +204,7 @@
     const nextBtn = document.getElementById("next-btn");
     const speakQuestionBtn = document.getElementById("btn-speak-question");
     const speakFeedbackBtn = document.getElementById("btn-speak-feedback");
+    const completedSwitchBtn = document.getElementById("btn-completed-switch");
 
     const AR_ONES = ["", "واحد", "اثنين", "ثلاثة", "أربعة", "خمسة", "ستة", "سبعة", "ثمانية", "تسعة"];
     const AR_TEENS = ["عشرة", "أحد عشر", "اثنا عشر", "ثلاثة عشر", "أربعة عشر", "خمسة عشر", "ستة عشر", "سبعة عشر", "ثمانية عشر", "تسعة عشر"];
@@ -454,7 +465,8 @@
             body: JSON.stringify({
               question_id: qId,
               selected_option: selected,
-              category: category,
+              group: currentGroup,
+              category: currentCategory,
               priv_double: privDoubleActive,
             }),
           });
@@ -498,6 +510,180 @@
         }
       });
 
+      function renderQuestionData(data) {
+        updateStatsUI(data.stats);
+        if (data.group) currentGroup = data.group;
+        if (data.category) currentCategory = data.category;
+        stage.dataset.group = currentGroup;
+        stage.dataset.category = currentCategory;
+
+        if (activeGroupBadge && data.group_title) {
+          activeGroupBadge.textContent = `${data.group_icon || "🎯"} ${data.group_title}`;
+        }
+        if (groupStrip) {
+          groupStrip.querySelectorAll(".quiz-group-pill").forEach((pill) => {
+            pill.classList.toggle("active", (pill.dataset.group || "all") === currentGroup);
+          });
+        }
+        if (subcatPillsWrap && Array.isArray(data.subcategories)) {
+          subcatPillsWrap.innerHTML = "";
+          data.subcategories.forEach((sc) => {
+            const a = document.createElement("a");
+            a.href = `/play?group=${encodeURIComponent(currentGroup)}&category=${encodeURIComponent(sc)}`;
+            a.className = `pill ${sc === currentCategory ? "active" : ""}`;
+            a.dataset.cat = sc;
+            a.textContent = sc;
+            subcatPillsWrap.appendChild(a);
+          });
+        }
+
+        if (data.done || !data.question) {
+          card.classList.add("hidden");
+          if (completedCard) {
+            completedCard.classList.remove("hidden");
+            if (completedMsg) {
+              completedMsg.textContent =
+                currentCategory === "الكل"
+                  ? "لقد أكملت جميع الأسئلة المتوفرة في هذا القسم حالياً."
+                  : `لقد أكملت جميع الأسئلة في قسم «${currentCategory}».`;
+            }
+            if (data.stats) {
+              const cs = document.getElementById("completed-score");
+              const cc = document.getElementById("completed-correct");
+              const cw = document.getElementById("completed-wrong");
+              const cb = document.getElementById("completed-streak");
+              if (cs) cs.textContent = data.stats.score;
+              if (cc) cc.textContent = data.stats.correct_count;
+              if (cw) cw.textContent = data.stats.wrong_count;
+              if (cb) cb.textContent = data.stats.best_streak;
+            }
+          }
+          locked = false;
+          return;
+        }
+
+        if (completedCard) completedCard.classList.add("hidden");
+        card.classList.remove("hidden");
+
+        const q = data.question;
+        card.dataset.questionId = q.id;
+        if (q.priv_correct_index !== undefined && q.priv_correct_index !== null) {
+          card.dataset.privCorrect = String(q.priv_correct_index);
+        } else {
+          delete card.dataset.privCorrect;
+        }
+        if (privRevealBtn) privRevealBtn.classList.remove("is-active");
+        privDoubleActive = false;
+        if (privDoubleBtn) {
+          privDoubleBtn.classList.remove("is-active");
+          privDoubleBtn.textContent = "⚡ نقاط ×2";
+        }
+        document.getElementById("q-category").textContent = q.category;
+        document.getElementById("q-points").textContent = `+${q.points} نقطة`;
+        document.getElementById("q-text").textContent = q.question_text;
+
+        const mediaWrap = document.getElementById("q-media");
+        const mediaImg = document.getElementById("q-image");
+        if (mediaWrap && mediaImg) {
+          if (q.image_url) {
+            mediaImg.src = q.image_url;
+            mediaWrap.classList.remove("hidden");
+          } else {
+            mediaImg.src = "";
+            mediaWrap.classList.add("hidden");
+          }
+        }
+
+        const allBtns = grid.querySelectorAll(".option-btn");
+        allBtns.forEach((b, idx) => {
+          b.disabled = false;
+          b.classList.remove("correct", "wrong");
+          b.style.borderColor = "";
+          b.style.boxShadow = "";
+          b.querySelector(".option-label").textContent = q.options[idx];
+        });
+
+        feedback.classList.add("hidden");
+        feedback.classList.remove("is-correct", "is-wrong");
+        locked = false;
+      }
+
+      async function loadCategoryInPlace(groupId, catName) {
+        if (window._quizAutoNextTimer) {
+          clearTimeout(window._quizAutoNextTimer);
+          window._quizAutoNextTimer = null;
+        }
+        stopSpeech();
+        if (pickerScreen) pickerScreen.classList.add("hidden");
+        if (stageWrap) stageWrap.classList.remove("hidden");
+        if (inlineDrawer) inlineDrawer.classList.add("hidden");
+        if (togglePickerBtn) togglePickerBtn.setAttribute("aria-expanded", "false");
+
+        try {
+          const url = `/api/next-question?group=${encodeURIComponent(groupId || "all")}&category=${encodeURIComponent(catName || "الكل")}`;
+          const res = await fetch(url);
+          const data = await res.json();
+          renderQuestionData(data);
+          if (window.history && window.history.replaceState) {
+            const nextUrl = `/play?group=${encodeURIComponent(currentGroup)}&category=${encodeURIComponent(currentCategory)}`;
+            window.history.replaceState({}, "", nextUrl);
+          }
+        } catch (_) {
+          window.location.href = `/play?group=${encodeURIComponent(groupId || "all")}&category=${encodeURIComponent(catName || "الكل")}`;
+        }
+      }
+
+      if (pickerScreen) {
+        pickerScreen.addEventListener("click", (e) => {
+          const btn = e.target.closest(".quiz-group-card, .quiz-group-card-all");
+          if (!btn) return;
+          loadCategoryInPlace(btn.dataset.group || "all", btn.dataset.defaultCat || "الكل");
+        });
+      }
+
+      if (togglePickerBtn && inlineDrawer) {
+        togglePickerBtn.addEventListener("click", () => {
+          const opening = inlineDrawer.classList.contains("hidden");
+          inlineDrawer.classList.toggle("hidden");
+          togglePickerBtn.setAttribute("aria-expanded", opening ? "true" : "false");
+        });
+        inlineDrawer.addEventListener("click", (e) => {
+          const btn = e.target.closest(".quiz-group-card");
+          if (!btn) return;
+          loadCategoryInPlace(btn.dataset.group || "all", btn.dataset.defaultCat || "الكل");
+        });
+      }
+
+      if (groupStrip) {
+        groupStrip.addEventListener("click", (e) => {
+          const btn = e.target.closest(".quiz-group-pill");
+          if (!btn) return;
+          loadCategoryInPlace(btn.dataset.group || "all", btn.dataset.defaultCat || "الكل");
+        });
+      }
+
+      if (subcatPillsWrap) {
+        subcatPillsWrap.addEventListener("click", (e) => {
+          const pill = e.target.closest(".pill");
+          if (!pill) return;
+          e.preventDefault();
+          loadCategoryInPlace(currentGroup, pill.dataset.cat || pill.textContent.trim());
+        });
+      }
+
+      if (completedSwitchBtn) {
+        completedSwitchBtn.addEventListener("click", () => {
+          if (inlineDrawer) {
+            inlineDrawer.classList.remove("hidden");
+            if (togglePickerBtn) togglePickerBtn.setAttribute("aria-expanded", "true");
+            inlineDrawer.scrollIntoView({ behavior: "smooth", block: "nearest" });
+          } else if (pickerScreen && stageWrap) {
+            stageWrap.classList.add("hidden");
+            pickerScreen.classList.remove("hidden");
+          }
+        });
+      }
+
       if (nextBtn) {
         nextBtn.addEventListener("click", async () => {
           if (window._quizAutoNextTimer) {
@@ -506,54 +692,11 @@
           }
           stopSpeech();
           try {
-            const res = await fetch(`/api/next-question?category=${encodeURIComponent(category)}`);
+            const res = await fetch(
+              `/api/next-question?group=${encodeURIComponent(currentGroup)}&category=${encodeURIComponent(currentCategory)}`
+            );
             const data = await res.json();
-            updateStatsUI(data.stats);
-            if (data.done || !data.question) {
-              window.location.reload();
-              return;
-            }
-            const q = data.question;
-            card.dataset.questionId = q.id;
-            if (q.priv_correct_index !== undefined && q.priv_correct_index !== null) {
-              card.dataset.privCorrect = String(q.priv_correct_index);
-            } else {
-              delete card.dataset.privCorrect;
-            }
-            if (privRevealBtn) privRevealBtn.classList.remove("is-active");
-            privDoubleActive = false;
-            if (privDoubleBtn) {
-              privDoubleBtn.classList.remove("is-active");
-              privDoubleBtn.textContent = "⚡ نقاط ×2";
-            }
-            document.getElementById("q-category").textContent = q.category;
-            document.getElementById("q-points").textContent = `+${q.points} نقطة`;
-            document.getElementById("q-text").textContent = q.question_text;
-
-            const mediaWrap = document.getElementById("q-media");
-            const mediaImg = document.getElementById("q-image");
-            if (mediaWrap && mediaImg) {
-              if (q.image_url) {
-                mediaImg.src = q.image_url;
-                mediaWrap.classList.remove("hidden");
-              } else {
-                mediaImg.src = "";
-                mediaWrap.classList.add("hidden");
-              }
-            }
-
-            const allBtns = grid.querySelectorAll(".option-btn");
-            allBtns.forEach((b, idx) => {
-              b.disabled = false;
-              b.classList.remove("correct", "wrong");
-              b.style.borderColor = "";
-              b.style.boxShadow = "";
-              b.querySelector(".option-label").textContent = q.options[idx];
-            });
-
-            feedback.classList.add("hidden");
-            feedback.classList.remove("is-correct", "is-wrong");
-            locked = false;
+            renderQuestionData(data);
           } catch (_) {
             window.location.reload();
           }
@@ -584,6 +727,12 @@ function startLeaderboardAutoRefresh() {
     const d = document.createElement("div");
     d.textContent = str;
     return d.innerHTML;
+  }
+
+  function presenceBadge(isOnline) {
+    return isOnline
+      ? '<span class="lb-status-pill is-online"><span class="lb-status-dot"></span>متصل</span>'
+      : '<span class="lb-status-pill is-offline"><span class="lb-status-dot"></span>غير متصل</span>';
   }
 
   function getPanels() {
@@ -644,6 +793,11 @@ function startLeaderboardAutoRefresh() {
 
   function renderPlayers(players) {
     const prevScrollLeft = viewport.scrollLeft;
+    const onlineEl = document.getElementById("lb-online-count");
+    const totalEl = document.getElementById("lb-total-count");
+    const onlineCount = (players || []).filter((p) => p && p.is_online).length;
+    if (onlineEl) onlineEl.textContent = `🟢 ${onlineCount} متصل الآن`;
+    if (totalEl) totalEl.textContent = `👥 ${(players || []).length} لاعب • 10 لكل صفحة`;
     if (!players || players.length === 0) {
       viewport.classList.remove("has-multi");
       viewport.innerHTML = `
@@ -654,6 +808,7 @@ function startLeaderboardAutoRefresh() {
                 <tr>
                   <th>الترتيب</th>
                   <th>اللاعب</th>
+                  <th>الحالة</th>
                   <th>النقاط</th>
                   <th>نقاط الضرب</th>
                   <th>صح</th>
@@ -663,7 +818,7 @@ function startLeaderboardAutoRefresh() {
                 </tr>
               </thead>
               <tbody id="leaderboard-body">
-                <tr><td colspan="8" class="empty-cell">لا يوجد لاعبون مسجلون بعد.</td></tr>
+                <tr><td colspan="9" class="empty-cell">لا يوجد لاعبون مسجلون بعد.</td></tr>
               </tbody>
             </table>
           </div>
@@ -700,6 +855,7 @@ function startLeaderboardAutoRefresh() {
               <tr class="${highlight}">
                 <td>${medal(p.rank)}</td>
                 <td><strong class="${escapeHtml(nameCls)}">${escapeHtml(p.username)}</strong>${rankChip}${shopTitle}${badge}</td>
+                <td>${presenceBadge(!!p.is_online)}</td>
                 <td><span class="gold bold">${p.score}</span></td>
                 <td><span class="badge badge-points">✖️➗ ${p.math_points ?? 0}</span></td>
                 <td class="emerald bold">${p.correct_count}</td>
@@ -723,6 +879,7 @@ function startLeaderboardAutoRefresh() {
                   <tr>
                     <th>الترتيب</th>
                     <th>اللاعب</th>
+                    <th>الحالة</th>
                     <th>النقاط</th>
                     <th>نقاط الضرب</th>
                     <th>صح</th>
@@ -828,7 +985,7 @@ function startLeaderboardAutoRefresh() {
       const snakeBody = document.getElementById("snake-lb-body");
       if (snakeBody && Array.isArray(data.snake_scores)) {
         if (data.snake_scores.length === 0) {
-          snakeBody.innerHTML = '<tr><td colspan="3" class="empty-cell">لا توجد نقاط مسجلة في ثعبان النوكيا بعد.</td></tr>';
+          snakeBody.innerHTML = '<tr><td colspan="4" class="empty-cell">لا توجد نقاط مسجلة في ثعبان النوكيا بعد.</td></tr>';
         } else {
           snakeBody.innerHTML = data.snake_scores
             .map((s) => {
@@ -840,6 +997,7 @@ function startLeaderboardAutoRefresh() {
                 <tr class="${highlight}">
                   <td>${medal(s.rank)}</td>
                   <td><strong>${escapeHtml(s.username)}</strong>${badge}</td>
+                  <td>${presenceBadge(!!s.is_online)}</td>
                   <td class="gold bold">🐍 ${s.best_score}</td>
                 </tr>
               `;
