@@ -29,7 +29,7 @@ AUCTION_SLOT_POOLS = {
         {
             "slot": "desk",
             "variants": [
-                {"tier": "basic", "icon": "🪵", "img": "/static/images/auction/setup_desk.png", "name": "1️⃣ طاولة خشب بسيطة", "hint": "نبدأ بالطاولة أولاً! طاولة عملية للبدء", "value": 14},
+                {"tier": "basic", "icon": "🪵", "img": "/static/images/auction/free_desk.png", "name": "1️⃣ طاولة خشب بسيطة", "hint": "نبدأ بالطاولة أولاً! طاولة عملية للبدء", "value": 14},
                 {"tier": "mid", "icon": "🪑", "img": "/static/images/auction/setup_desk.png", "name": "1️⃣ طاولة مكتب عصرية واسعة", "hint": "نبدأ بالطاولة أولاً! سطح أنيق مع تنظيم أسلاك", "value": 26},
                 {"tier": "pro", "icon": "✨", "img": "/static/images/auction/setup_desk.png", "name": "1️⃣ طاولة قيمنق RGB فاخرة", "hint": "نبدأ بالطاولة أولاً! سطح كاربون بإضاءة RGB كاملة", "value": 46},
             ],
@@ -42,7 +42,7 @@ AUCTION_SLOT_POOLS = {
         {
             "slot": "chair",
             "variants": [
-                {"tier": "basic", "icon": "🪑", "img": "/static/images/auction/setup_chair.png", "name": "2️⃣ كرسي مكتب عادي", "hint": "كرسي دوّار بسيط يفي بالغرض", "value": 12},
+                {"tier": "basic", "icon": "🪑", "img": "/static/images/auction/free_chair.png", "name": "2️⃣ كرسي مكتب عادي", "hint": "كرسي دوّار بسيط يفي بالغرض", "value": 12},
                 {"tier": "mid", "icon": "🛋️", "img": "/static/images/auction/setup_chair.png", "name": "2️⃣ كرسي شبك مريح للظهر", "hint": "دعم ممتاز للرقبة والظهر لساعات طويلة", "value": 24},
                 {"tier": "pro", "icon": "🏎️", "img": "/static/images/auction/setup_chair.png", "name": "2️⃣ كرسي قيمنق جلدي احترافي", "hint": "وسادات فخمة وإمالة 180 درجة", "value": 42},
             ],
@@ -55,7 +55,7 @@ AUCTION_SLOT_POOLS = {
         {
             "slot": "monitor",
             "variants": [
-                {"tier": "basic", "icon": "🖥️", "img": "/static/images/auction/setup_monitor.png", "name": "3️⃣ شاشة 24 بوصة عادية", "hint": "دقة HD مناسبة للألعاب الخفيفة", "value": 16},
+                {"tier": "basic", "icon": "🖥️", "img": "/static/images/auction/free_monitor.png", "name": "3️⃣ شاشة 24 بوصة عادية", "hint": "دقة HD مناسبة للألعاب الخفيفة", "value": 16},
                 {"tier": "mid", "icon": "🖥️", "img": "/static/images/auction/setup_monitor.png", "name": "3️⃣ شاشة 144Hz سريعة", "hint": "استجابة 1ms وألوان IPS جميلة", "value": 30},
                 {"tier": "pro", "icon": "🌈", "img": "/static/images/auction/setup_monitor.png", "name": "3️⃣ شاشة OLED منحنية 240Hz", "hint": "شاشة ستريمر فخمة بألوان خيالية", "value": 50},
             ],
@@ -68,7 +68,7 @@ AUCTION_SLOT_POOLS = {
         {
             "slot": "pc_tower",
             "variants": [
-                {"tier": "basic", "icon": "💻", "img": "/static/images/auction/setup_pc.png", "name": "4️⃣ جهاز مكتبي عملي", "hint": "مواصفات اقتصادية لتشغيل الألعاب الخفيفة", "value": 18},
+                {"tier": "basic", "icon": "💻", "img": "/static/images/auction/free_pc.png", "name": "4️⃣ جهاز مكتبي عملي", "hint": "مواصفات اقتصادية لتشغيل الألعاب الخفيفة", "value": 18},
                 {"tier": "mid", "icon": "🖥️", "img": "/static/images/auction/setup_pc.png", "name": "4️⃣ بي سي ألعاب RTX 4060", "hint": "أداء قوي وممتاز لكل الألعاب الحديثة", "value": 34},
                 {"tier": "pro", "icon": "⚡", "img": "/static/images/auction/setup_pc.png", "name": "4️⃣ بي سي وحش RTX 4090 RGB", "hint": "تبريد مائي وكيس زجاجي مضيء بأعلى قوة", "value": 54},
             ],
@@ -81,26 +81,26 @@ AUCTION_SLOT_POOLS = {
         {
             "slot": "peripherals",
             "variants": [
-                {"tier": "basic", "icon": "⌨️", "img": "/static/images/auction/setup_peripherals.png", "name": "5️⃣ طقم كيبورد وماوس سلكي", "hint": "أداء عملي وبسيط بدون إضاءة", "value": 12},
+                {"tier": "basic", "icon": "⌨️", "img": "/static/images/auction/free_peripherals.png", "name": "5️⃣ طقم كيبورد وماوس سلكي", "hint": "أداء عملي وبسيط بدون إضاءة", "value": 12},
                 {"tier": "mid", "icon": "🎧", "img": "/static/images/auction/setup_peripherals.png", "name": "5️⃣ طقم قيمنق مضيء", "hint": "كيبورد وماوس ألعاب مع سماعة خفيفة", "value": 22},
                 {"tier": "pro", "icon": "🎮", "img": "/static/images/auction/setup_peripherals.png", "name": "5️⃣ كيبورد ميكانيكي + ماوس برو + سماعة", "hint": "أفضل طقم بطولات ومايك احترافي", "value": 36},
             ],
             "free_pool": [
-                {"icon": "🖱️", "img": "/static/images/auction/free_pc.png", "name": "ماوس كورة قديم", "value": 5, "tier": "junk"},
-                {"icon": "⌨️", "img": "/static/images/auction/setup_peripherals.png", "name": "طقم مكتب سلكي", "value": 11, "tier": "basic"},
+                {"icon": "🖱️", "img": "/static/images/auction/free_peripherals.png", "name": "ماوس كورة قديم", "value": 5, "tier": "junk"},
+                {"icon": "⌨️", "img": "/static/images/auction/free_peripherals.png", "name": "طقم مكتب سلكي", "value": 11, "tier": "basic"},
                 {"icon": "🎧", "img": "/static/images/auction/setup_peripherals.png", "name": "كيبورد وماوس قيمنق بسيط", "value": 17, "tier": "mid"},
             ],
         },
         {
             "slot": "decor",
             "variants": [
-                {"tier": "basic", "icon": "💡", "img": "/static/images/auction/setup_decor.png", "name": "6️⃣ إضاءة مكتب لطيفة", "hint": "أباجورة مكتب دافئة وبسيطة", "value": 11},
+                {"tier": "basic", "icon": "💡", "img": "/static/images/auction/free_decor.png", "name": "6️⃣ إضاءة مكتب لطيفة", "hint": "أباجورة مكتب دافئة وبسيطة", "value": 11},
                 {"tier": "mid", "icon": "🪴", "img": "/static/images/auction/setup_decor.png", "name": "6️⃣ لوحات جدارية ونبتة ديكور", "hint": "ترتيب أنيق لزاوية الغرفة", "value": 20},
                 {"tier": "pro", "icon": "🌈", "img": "/static/images/auction/setup_decor.png", "name": "6️⃣ شريط ليد RGB + لوحات نيون", "hint": "جو ستريمر احترافي متكامل", "value": 32},
             ],
             "free_pool": [
-                {"icon": "💡", "img": "/static/images/auction/free_monitor.png", "name": "لمبة قديمة معلقة", "value": 5, "tier": "junk"},
-                {"icon": "🖼️", "img": "/static/images/auction/setup_decor.png", "name": "بوستر ورقي بسيط", "value": 10, "tier": "basic"},
+                {"icon": "💡", "img": "/static/images/auction/free_decor.png", "name": "لمبة قديمة معلقة", "value": 5, "tier": "junk"},
+                {"icon": "🖼️", "img": "/static/images/auction/free_decor.png", "name": "بوستر ورقي بسيط", "value": 10, "tier": "basic"},
                 {"icon": "🪴", "img": "/static/images/auction/setup_decor.png", "name": "نبتة وإضاءة هادئة", "value": 16, "tier": "mid"},
             ],
         },
@@ -109,27 +109,27 @@ AUCTION_SLOT_POOLS = {
         {
             "slot": "car_body",
             "variants": [
-                {"tier": "basic", "icon": "🚗", "name": "1️⃣ سيارة سيدان اقتصادية", "hint": "نبدأ باختيار السيارة أولاً! هيكل عملي وأنيق للشارع", "value": 15},
-                {"tier": "mid", "icon": "🏎️", "name": "1️⃣ سيارة سبورت كوبيه رياضية", "hint": "نبدأ باختيار السيارة أولاً! سيارة سريعة بمظهر هجومي", "value": 28},
-                {"tier": "pro", "icon": "🏁", "name": "1️⃣ سوبركار خارقة GT", "hint": "نبدأ باختيار السيارة أولاً! هيكل أيروديناميكي فائق السرعة", "value": 48},
+                {"tier": "basic", "icon": "🚗", "img": "/static/images/auction/car_body_basic.png", "name": "1️⃣ سيارة سيدان اقتصادية", "hint": "نبدأ باختيار السيارة أولاً! هيكل عملي وأنيق للشارع", "value": 15},
+                {"tier": "mid", "icon": "🏎️", "img": "/static/images/auction/car_body_mid.png", "name": "1️⃣ سيارة سبورت كوبيه رياضية", "hint": "نبدأ باختيار السيارة أولاً! سيارة سريعة بمظهر هجومي", "value": 28},
+                {"tier": "pro", "icon": "🏁", "img": "/static/images/auction/car_body_pro.png", "name": "1️⃣ سوبركار خارقة GT", "hint": "نبدأ باختيار السيارة أولاً! هيكل أيروديناميكي فائق السرعة", "value": 48},
             ],
             "free_pool": [
-                {"icon": "🚗", "name": "سيارة قديمة تمشي الحال", "value": 6, "tier": "junk"},
-                {"icon": "🚙", "name": "هاتشباك عملية مجانية", "value": 12, "tier": "basic"},
-                {"icon": "🚘", "name": "كوبيه مستعملة جيدة", "value": 20, "tier": "mid"},
+                {"icon": "🚗", "img": "/static/images/auction/car_body_basic.png", "name": "سيارة قديمة تمشي الحال", "value": 6, "tier": "junk"},
+                {"icon": "🚙", "img": "/static/images/auction/car_body_basic.png", "name": "هاتشباك عملية", "value": 12, "tier": "basic"},
+                {"icon": "🚘", "img": "/static/images/auction/car_body_mid.png", "name": "كوبيه رياضية جيدة", "value": 20, "tier": "mid"},
             ],
         },
         {
             "slot": "wheels",
             "variants": [
-                {"tier": "basic", "icon": "🛞", "name": "2️⃣ جنوط ألمنيوم عادية", "hint": "ترقية عملية لعجلات السيارة على الشارع", "value": 14},
-                {"tier": "mid", "icon": "🏎️", "name": "2️⃣ جنوط سبورت سوداء", "hint": "إطارات عريضة بتحكم رياضي بالمنعطفات", "value": 26},
-                {"tier": "pro", "icon": "🔥", "name": "2️⃣ جنوط كاربون فايبر + كاليبر أحمر", "hint": "خفة وزن وأداء سباقات حلبات حقيقي", "value": 44},
+                {"tier": "basic", "icon": "🛞", "img": "/static/images/auction/car_wheels_basic.png", "name": "2️⃣ جنوط ألمنيوم عادية", "hint": "ترقية عملية لعجلات السيارة على الشارع", "value": 14},
+                {"tier": "mid", "icon": "🏎️", "img": "/static/images/auction/car_wheels_pro.png", "name": "2️⃣ جنوط سبورت رياضية", "hint": "إطارات عريضة بتحكم رياضي بالمنعطفات", "value": 26},
+                {"tier": "pro", "icon": "🔥", "img": "/static/images/auction/car_wheels_pro.png", "name": "2️⃣ جنوط كاربون + كاليبر أحمر", "hint": "خفة وزن وأداء سباقات حلبات حقيقي", "value": 44},
             ],
             "free_pool": [
-                {"icon": "🛞", "name": "طيس بلاستيك قديمة", "value": 6, "tier": "junk"},
-                {"icon": "🛞", "name": "جنوط ستيل عادية", "value": 12, "tier": "basic"},
-                {"icon": "🏎️", "name": "جنوط سبورت متوسطة", "value": 19, "tier": "mid"},
+                {"icon": "🛞", "img": "/static/images/auction/car_wheels_basic.png", "name": "طيس بلاستيك قديمة", "value": 6, "tier": "junk"},
+                {"icon": "🛞", "img": "/static/images/auction/car_wheels_basic.png", "name": "جنوط ستيل عادية", "value": 12, "tier": "basic"},
+                {"icon": "🏎️", "img": "/static/images/auction/car_wheels_pro.png", "name": "جنوط سبورت متوسطة", "value": 19, "tier": "mid"},
             ],
         },
         {
@@ -148,40 +148,40 @@ AUCTION_SLOT_POOLS = {
         {
             "slot": "spoiler",
             "variants": [
-                {"tier": "basic", "icon": "🏁", "name": "4️⃣ جناح خلفي صغير", "hint": "لمسة رياضية خفيفة في الخلف", "value": 12},
-                {"tier": "mid", "icon": "✈️", "name": "4️⃣ جناح سبورت عريض", "hint": "ثبات إضافي عند السرعات العالية", "value": 25},
-                {"tier": "pro", "icon": "🔥", "name": "4️⃣ جناح كاربون GT سباقات", "hint": "أيروديناميك سباقات احترافي بالكامل", "value": 42},
+                {"tier": "basic", "icon": "🏁", "img": "/static/images/auction/car_spoiler_mid.png", "name": "4️⃣ جناح خلفي صغير", "hint": "لمسة رياضية خفيفة في الخلف", "value": 12},
+                {"tier": "mid", "icon": "✈️", "img": "/static/images/auction/car_spoiler_mid.png", "name": "4️⃣ جناح سبورت عريض", "hint": "ثبات إضافي عند السرعات العالية", "value": 25},
+                {"tier": "pro", "icon": "🔥", "img": "/static/images/auction/car_spoiler_pro.png", "name": "4️⃣ جناح كاربون GT سباقات", "hint": "أيروديناميك سباقات احترافي بالكامل", "value": 42},
             ],
             "free_pool": [
                 {"icon": "📏", "name": "بدون جناح (عادي)", "value": 5, "tier": "junk"},
-                {"icon": "🏁", "name": "شفة خلفية بسيطة", "value": 11, "tier": "basic"},
-                {"icon": "✈️", "name": "جناح رياضي جيد", "value": 18, "tier": "mid"},
+                {"icon": "🏁", "img": "/static/images/auction/car_spoiler_mid.png", "name": "شفة خلفية بسيطة", "value": 11, "tier": "basic"},
+                {"icon": "✈️", "img": "/static/images/auction/car_spoiler_pro.png", "name": "جناح رياضي جيد", "value": 18, "tier": "mid"},
             ],
         },
         {
             "slot": "lights",
             "variants": [
-                {"tier": "basic", "icon": "💡", "name": "5️⃣ أنوار زينون أمامية", "hint": "إضاءة ليلية واضحة على الطريق", "value": 13},
-                {"tier": "mid", "icon": "🔦", "name": "5️⃣ أنوار ليد ماتريكس حادة", "hint": "مظهر عصري وإضاءة قوية جداً", "value": 24},
-                {"tier": "pro", "icon": "🌈", "name": "5️⃣ أنوار ليد + نيون تحت السيارة", "hint": "إضاءة أندرغلو أسفل السيارة مثل أفلام السباق!", "value": 40},
+                {"tier": "basic", "icon": "💡", "img": "/static/images/auction/car_lights_basic.png", "name": "5️⃣ أنوار زينون أمامية", "hint": "إضاءة ليلية واضحة على الطريق", "value": 13},
+                {"tier": "mid", "icon": "🔦", "img": "/static/images/auction/car_lights_pro.png", "name": "5️⃣ أنوار ليد ماتريكس حادة", "hint": "مظهر عصري وإضاءة قوية جداً", "value": 24},
+                {"tier": "pro", "icon": "🌈", "img": "/static/images/auction/car_lights_pro.png", "name": "5️⃣ أنوار ليد + نيون تحت السيارة", "hint": "إضاءة أندرغلو أسفل السيارة مثل أفلام السباق!", "value": 40},
             ],
             "free_pool": [
-                {"icon": "🕯️", "name": "أنوار صفراء قديمة", "value": 6, "tier": "junk"},
-                {"icon": "💡", "name": "أنوار هالوجين نظيفة", "value": 11, "tier": "basic"},
-                {"icon": "🔦", "name": "كشافات ليد متوسطة", "value": 18, "tier": "mid"},
+                {"icon": "🕯️", "img": "/static/images/auction/car_lights_basic.png", "name": "أنوار عادية بسيطة", "value": 6, "tier": "junk"},
+                {"icon": "💡", "img": "/static/images/auction/car_lights_basic.png", "name": "أنوار هالوجين نظيفة", "value": 11, "tier": "basic"},
+                {"icon": "🔦", "img": "/static/images/auction/car_lights_pro.png", "name": "كشافات ليد مع نيون", "value": 18, "tier": "mid"},
             ],
         },
         {
             "slot": "engine",
             "variants": [
-                {"tier": "basic", "icon": "🔧", "name": "6️⃣ فلتر رياضي وعادم نظيف", "hint": "تحسين بسيط في عزم المحرك", "value": 16},
-                {"tier": "mid", "icon": "💨", "name": "6️⃣ تيربو مزدوج وعادم رباعي", "hint": "تسارع قوي وصوت رياضي ممتع", "value": 32},
-                {"tier": "pro", "icon": "🚀", "name": "6️⃣ محرك V12 سوبرتشارجر ناري", "hint": "أقوى محرك مع لهب عادم وسرعة خيالية!", "value": 54},
+                {"tier": "basic", "icon": "🔧", "img": "/static/images/auction/car_engine_mid.png", "name": "6️⃣ فلتر رياضي وعادم نظيف", "hint": "تحسين بسيط في عزم المحرك", "value": 16},
+                {"tier": "mid", "icon": "💨", "img": "/static/images/auction/car_engine_mid.png", "name": "6️⃣ تيربو مزدوج وعادم رباعي", "hint": "تسارع قوي وصوت رياضي ممتع", "value": 32},
+                {"tier": "pro", "icon": "🚀", "img": "/static/images/auction/car_engine_pro.png", "name": "6️⃣ محرك V12 سوبرتشارجر ناري", "hint": "أقوى محرك مع لهب عادم وسرعة خيالية!", "value": 54},
             ],
             "free_pool": [
                 {"icon": "🐌", "name": "محرك 4 سلندر اقتصادي", "value": 7, "tier": "junk"},
-                {"icon": "🔧", "name": "تعديل عادم خفيف", "value": 13, "tier": "basic"},
-                {"icon": "💨", "name": "تيربو صغير عملي", "value": 22, "tier": "mid"},
+                {"icon": "🔧", "img": "/static/images/auction/car_engine_mid.png", "name": "تعديل عادم خفيف", "value": 13, "tier": "basic"},
+                {"icon": "💨", "img": "/static/images/auction/car_engine_pro.png", "name": "تيربو رياضي ناري", "value": 22, "tier": "mid"},
             ],
         },
     ],
@@ -378,7 +378,10 @@ def mini_init_state(game_type: str, players: list[dict]) -> dict:
             "bot_caps": {},
             "bid_seq": 0,
             "last_bid_banner": None,
-            "last_event": "🔨 اختر نوع المزاد للبدء! كل لاعب معاه 100$ — زايد +1$ أو +5$ أو اضغط «روح».",
+            "self_buy_queue": [],
+            "self_buy_options": [],
+            "self_buy_winner_note": "",
+            "last_event": "🔨 اختر نوع المزاد للبدء! كل لاعب معاه 100$ — والمخالف عن الشراء بالمزاد يروح يشتري لنفسه!",
         }
     return {}
 
@@ -389,13 +392,79 @@ def _auction_build_round_items(cat: str) -> list[dict]:
     else:
         all_slots = [s for sub in AUCTION_SLOT_POOLS.values() for s in sub]
         slots = random.sample(all_slots, min(5, len(all_slots)))
+    tier_weights = {"basic": 50, "mid": 35, "pro": 15}
+    pro_count = 0
     built = []
     for entry in slots:
-        chosen_var = dict(random.choice(entry["variants"]))
+        variants = list(entry["variants"])
+        if pro_count >= 2:
+            non_pro = [v for v in variants if v.get("tier") != "pro"]
+            if non_pro:
+                variants = non_pro
+        weights = [tier_weights.get(v.get("tier"), 30) for v in variants]
+        chosen_var = dict(random.choices(variants, weights=weights, k=1)[0])
+        if chosen_var.get("tier") == "pro":
+            pro_count += 1
+        chosen_var["value"] = max(6, int(chosen_var.get("value", 15)) + random.randint(-3, 3))
         chosen_var["slot"] = entry["slot"]
         chosen_var["free_pool"] = list(entry.get("free_pool") or DEFAULT_FREE_POOL)
+        chosen_var["slot_variants"] = [dict(v) for v in entry["variants"]]
         built.append(chosen_var)
     return built
+
+
+def _auction_build_self_buy_options(item: dict) -> list[dict]:
+    """Build 3 priced self-buy shop options (basic / mid / pro) for non-winners of this slot."""
+    slot = item.get("slot", "")
+    variants = list(item.get("slot_variants") or [])
+    free_pool = list(item.get("free_pool") or DEFAULT_FREE_POOL)
+
+    def _by_tier(src_list, tier):
+        for x in src_list:
+            if x.get("tier") == tier:
+                return dict(x)
+        return dict(src_list[0]) if src_list else {"icon": "📦", "name": "قطعة عادية", "value": 10, "tier": tier}
+
+    eco = _by_tier(free_pool, "basic")
+    if not eco.get("img") and variants:
+        eco_v = _by_tier(variants, "basic")
+        eco["img"] = eco_v.get("img", "")
+    mid = _by_tier(variants, "mid")
+    pro = _by_tier(variants, "pro")
+
+    specs = [
+        ("basic", eco, max(2, min(6, int(eco.get("value", 12)) // 3))),
+        ("mid", mid, max(7, min(14, int(mid.get("value", 24)) // 2))),
+        ("pro", pro, max(15, min(24, int(round(int(pro.get("value", 40)) * 0.55))))),
+    ]
+    out = []
+    for tier, src, price in specs:
+        out.append({
+            "slot": slot,
+            "tier": tier,
+            "icon": src.get("icon", "🛒"),
+            "name": src.get("name", "قطعة"),
+            "img": src.get("img", ""),
+            "value": int(src.get("value", 12)),
+            "price": int(price),
+            "hint": src.get("hint", f"اشترِ هذه القطعة لنفسك مقابل {price}$"),
+        })
+    return out
+
+
+def _auction_start_self_buy(state: dict, players: list[dict], item: dict, exclude_seat: int | None, winner_msg: str):
+    n = len(state["budgets"])
+    queue = [i for i in range(n) if i != exclude_seat]
+    if not queue:
+        _auction_advance_item_or_finish(state, players, winner_msg)
+        return
+    state["phase"] = "self_buy"
+    state["self_buy_queue"] = queue
+    state["self_buy_options"] = _auction_build_self_buy_options(item)
+    state["self_buy_winner_note"] = winner_msg
+    state["turn_seat"] = queue[0]
+    next_name = players[queue[0]]["username"] if queue[0] < len(players) else f"لاعب {queue[0] + 1}"
+    state["last_event"] = f"{winner_msg} | 🛒 الآن دور {next_name} يروح يشتري لنفسه قطعة!"
 
 
 def _auction_set_banner(state: dict, seat: int, actor: str, kind: str, amount: int, total: int, text: str):
@@ -479,9 +548,8 @@ def _auction_settle_after_pass(state: dict, players: list[dict], actor_seat: int
     active = [i for i in range(n) if not state["passed"][i]]
     item = state["items"][state["item_idx"]]
     if len(active) == 0:
-        gift_note = _auction_award_free_to_others(state, players, item, None)
-        _auction_set_banner(state, actor_seat, "", "pass", 0, 0, "⏭️ انسحب الجميع — حصل الكل على هدية مجانية!")
-        _auction_advance_item_or_finish(state, players, f"⏭️ انسحب الجميع من {item['icon']} {item['name']}!{gift_note}")
+        _auction_set_banner(state, actor_seat, "", "pass", 0, 0, "⏭️ انسحب الجميع — يروح كل لاعب يشتري لنفسه!")
+        _auction_start_self_buy(state, players, item, None, f"⏭️ انسحب الجميع من {item['icon']} {item['name']}!")
         return
     if len(active) == 1 and state["highest_bidder"] == active[0]:
         w = active[0]
@@ -503,13 +571,14 @@ def _auction_settle_after_pass(state: dict, players: list[dict], actor_seat: int
                 "tier": item.get("tier", "pro"),
             }
         )
-        gift_note = _auction_award_free_to_others(state, players, item, w)
         wname = players[w]["username"] if w < len(players) else f"لاعب {w + 1}"
         _auction_set_banner(state, w, wname, "sold", paid, paid, f"🔨 مبروك لـ {wname}! اشترى {item['name']} بـ {paid}$!")
-        _auction_advance_item_or_finish(
+        _auction_start_self_buy(
             state,
             players,
-            f"🔨 مبروك لـ {wname}! اشترى {item['icon']} {item['name']} بـ {paid}$ (قيمتها {item['value']}$){gift_note}",
+            item,
+            w,
+            f"🔨 مبروك لـ {wname}! اشترى {item['icon']} {item['name']} بـ {paid}$ (قيمتها {item['value']}$)",
         )
         return
     nxt = _auction_next_active_seat(state["passed"], actor_seat)
@@ -841,6 +910,74 @@ def mini_apply_action(game_type: str, state: dict, seat: int, action: dict, play
             )
             return state, None
 
+        if state.get("phase") == "self_buy":
+            if state.get("turn_seat") != seat:
+                return state, "ليس دورك للشراء الآن."
+            if act != "self_buy":
+                return state, "اختر قطعة تشتريها لنفسك أولاً!"
+            opts = list(state.get("self_buy_options") or [])
+            if not opts:
+                state["phase"] = "bidding"
+                _auction_advance_item_or_finish(state, players, state.get("self_buy_winner_note") or "")
+                return state, None
+            try:
+                opt_idx = int(action.get("opt_idx"))
+            except (TypeError, ValueError):
+                return state, "اختر قطعة صحيحة."
+            budget = state["budgets"][seat]
+            min_price = min(o["price"] for o in opts)
+            if opt_idx == -1:
+                if budget >= min_price:
+                    return state, f"لديك رصيد كافٍ ({budget}$) للشراء — اختر إحدى القطع!"
+                chosen = dict(min(opts, key=lambda o: o["price"]))
+                paid = max(0, budget)
+                is_free_emerg = paid == 0
+            elif 0 <= opt_idx < len(opts):
+                chosen = dict(opts[opt_idx])
+                if budget < chosen["price"]:
+                    if budget < min_price and opt_idx == 0:
+                        paid = max(0, budget)
+                        is_free_emerg = paid == 0
+                    else:
+                        return state, f"رصيدك المتبقي ({budget}$) لا يكفي لشراء هذه القطعة ({chosen['price']}$)!"
+                else:
+                    paid = chosen["price"]
+                    is_free_emerg = False
+            else:
+                return state, "خيار غير صالح."
+
+            state["budgets"][seat] = max(0, state["budgets"][seat] - paid)
+            disp = state.get("display_budgets")
+            if isinstance(disp, list) and seat < len(disp):
+                disp[seat] = max(0, disp[seat] - paid)
+            state["scores"][seat] += chosen["value"]
+            state["won_items"][seat].append(
+                {
+                    "slot": chosen.get("slot", ""),
+                    "icon": chosen["icon"],
+                    "name": chosen["name"],
+                    "img": chosen.get("img", ""),
+                    "paid": paid,
+                    "value": chosen["value"],
+                    "is_free": is_free_emerg,
+                    "tier": chosen.get("tier", "basic"),
+                }
+            )
+            buy_note = f"🛒 اشترى {pname} لنفسه: {chosen['icon']} {chosen['name']} بـ {paid}$!"
+            _auction_set_banner(state, seat, pname, "sold", paid, paid, buy_note)
+            q = [s_i for s_i in (state.get("self_buy_queue") or []) if s_i != seat]
+            state["self_buy_queue"] = q
+            if q:
+                state["turn_seat"] = q[0]
+                nxt_name = players[q[0]]["username"] if q[0] < len(players) else f"لاعب {q[0] + 1}"
+                state["last_event"] = f"{buy_note} | 🛒 الدور الآن على {nxt_name} ليشتري لنفسه!"
+            else:
+                state["phase"] = "bidding"
+                state["self_buy_options"] = []
+                state["self_buy_winner_note"] = ""
+                _auction_advance_item_or_finish(state, players, buy_note)
+            return state, None
+
         if state.get("phase") != "bidding":
             return state, "المزاد غير نشط حالياً."
         if state.get("turn_seat") != seat:
@@ -853,8 +990,8 @@ def mini_apply_action(game_type: str, state: dict, seat: int, action: dict, play
                 amt = int(action.get("amount"))
             except (TypeError, ValueError):
                 return state, "مبلغ غير صالح."
-            if amt not in (1, 5):
-                return state, "يمكنك الزيادة بـ +1$ أو +5$ فقط!"
+            if amt < 1 or amt > 1_000_000_000:
+                return state, "أدخل مبلغ زيادة صحيح (1$ فأكثر)!"
             new_bid = state["current_bid"] + amt
             if new_bid > state["budgets"][seat]:
                 return state, f"رصيدك المتبقي ({state['budgets'][seat]}$) لا يكفي للمزايدة بـ {new_bid}$! اضغط «روح»."
@@ -881,18 +1018,19 @@ def mini_apply_action(game_type: str, state: dict, seat: int, action: dict, play
                         "tier": item.get("tier", "pro"),
                     }
                 )
-                gift_note = _auction_award_free_to_others(state, players, item, seat)
                 _auction_set_banner(state, seat, pname, "sold", amt, new_bid, f"🔨 {pname} زايد بـ {amt}$ وحسمها مقابل {new_bid}$!")
-                _auction_advance_item_or_finish(
+                _auction_start_self_buy(
                     state,
                     players,
-                    f"🔨 فاز {pname} بـ {item['icon']} {item['name']} مقابل {new_bid}$ (قيمتها {item['value']}$){gift_note}",
+                    item,
+                    seat,
+                    f"🔨 فاز {pname} بـ {item['icon']} {item['name']} مقابل {new_bid}$ (قيمتها {item['value']}$)",
                 )
             else:
                 nxt = _auction_next_active_seat(state["passed"], seat)
                 state["turn_seat"] = nxt if nxt is not None else other_active[0]
                 tname = players[state["turn_seat"]]["username"] if state["turn_seat"] < len(players) else f"لاعب {state['turn_seat'] + 1}"
-                emo_bid = "🔥" if amt == 5 else "💵"
+                emo_bid = "🔥" if amt >= 5 else "💵"
                 _auction_set_banner(state, seat, pname, "bid", amt, new_bid, f"{emo_bid} {pname} زايد بـ {amt}$! (السعر الآن {new_bid}$)")
                 state["last_event"] = f"{emo_bid} {pname} زايد بـ {amt}$! السعر الآن {new_bid}$ — الدور على {tname}."
             return state, None
@@ -943,6 +1081,23 @@ def mini_bot_step(game_type: str, state: dict, bot_seat: int, players: list[dict
         if state.get("phase") == "pick_category":
             cat = random.choice(list(AUCTION_CATEGORY_LABELS.keys()))
             state, _ = mini_apply_action("auction", state, bot_seat, {"type": "select_category", "category": cat}, players)
+        elif state.get("phase") == "self_buy":
+            opts = state.get("self_buy_options") or []
+            budget = state["budgets"][bot_seat]
+            remaining_slots = max(1, len(state["items"]) - state["item_idx"])
+            fair_share = max(2, budget / remaining_slots)
+            affordable = [(i, o) for i, o in enumerate(opts) if budget >= o["price"]]
+            if not affordable:
+                chosen_idx = -1
+            elif difficulty == "easy":
+                chosen_idx = affordable[0][0]
+            elif difficulty == "hard":
+                under_share = [i for i, o in affordable if o["price"] <= fair_share * 1.45]
+                chosen_idx = under_share[-1] if under_share else affordable[0][0]
+            else:
+                under_share = [i for i, o in affordable if o["price"] <= fair_share * 1.15]
+                chosen_idx = under_share[-1] if under_share else affordable[0][0]
+            state, _ = mini_apply_action("auction", state, bot_seat, {"type": "self_buy", "opt_idx": chosen_idx}, players)
         elif state.get("phase") == "bidding":
             item = state["items"][state["item_idx"]]
             val = item["value"]
@@ -1023,8 +1178,16 @@ def mini_sanitize(game_type: str, state: dict, viewer_seat, players: list[dict],
         true_val = cur_item.pop("value", None) if cur_item else None
         if cur_item:
             cur_item.pop("free_pool", None)
+            cur_item.pop("slot_variants", None)
         out["current_item"] = cur_item
         out["priv_true_value"] = true_val if (cur_item and (finished or peeked)) else None
+        if state.get("phase") == "self_buy":
+            out["self_buy_options"] = [
+                {k: o[k] for k in ("slot", "tier", "icon", "name", "img", "price", "hint") if k in o}
+                for o in (state.get("self_buy_options") or [])
+            ]
+        else:
+            out["self_buy_options"] = []
         out.pop("items", None)
         out.pop("priv_peeked", None)
         out.pop("display_budgets", None)

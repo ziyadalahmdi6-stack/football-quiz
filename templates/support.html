@@ -196,20 +196,20 @@
 <section class="auth-layout">
   <div class="card auth-card">
     <h2>🔑 نسيت كلمة المرور؟</h2>
-    <p class="muted small-note">أدخل اسم اللاعب وبريدك الإلكتروني ليقوم المشرف بإرسال رابط تغيير كلمة المرور لك (بحد أقصى 3 مرات شهرياً).</p>
+    <p class="muted small-note">أدخل اسم حسابك الحقيقي المسجل وبريدك الإلكتروني المطابق واشرح كيف نسيت كلمة المرور (يُرفض أي حساب غير موجود أو بيانات غير مطابقة).</p>
     <form method="POST" action="{{ url_for('support_page') }}" class="form-stack">
       <input type="hidden" name="device_hint" class="device-hint-input" value="">
       <div class="form-group">
-        <label for="forgot-user">اسم اللاعب</label>
-        <input type="text" id="forgot-user" name="username" placeholder="اسم حسابك في التطبيق" required>
+        <label for="forgot-user">اسم اللاعب المسجل</label>
+        <input type="text" id="forgot-user" name="username" placeholder="اسم حسابك الحقيقي في التطبيق" required>
       </div>
       <div class="form-group">
-        <label for="forgot-email">البريد الإلكتروني المسجل</label>
-        <input type="email" id="forgot-email" name="email" placeholder="name@example.com" dir="ltr">
+        <label for="forgot-email">البريد الإلكتروني المسجل في حسابك <span class="red">*</span></label>
+        <input type="email" id="forgot-email" name="email" placeholder="name@example.com" dir="ltr" required>
       </div>
       <div class="form-group">
-        <label for="forgot-msg">ملاحظة إضافية (اختياري)</label>
-        <input type="text" id="forgot-msg" name="message" placeholder="مثال: نسيت كلمة المرور وأريد استعادتها">
+        <label for="forgot-msg">كيف نسيت كلمة المرور؟ <span class="red">*</span> (إجباري)</label>
+        <textarea id="forgot-msg" name="message" rows="3" required minlength="10" maxlength="600" placeholder="اشرح بوضوح كيف نسيت كلمة المرور ومتى آخر مرة دخلت حسابك..."></textarea>
       </div>
       <button type="submit" class="btn btn-primary btn-lg btn-block">📩 إرسال طلب للدعم</button>
     </form>

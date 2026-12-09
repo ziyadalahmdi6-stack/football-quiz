@@ -31,8 +31,8 @@
       </button>
       <button type="button" class="admin-nav-btn" data-admin-tab="support">
         <span class="admin-nav-main"><span>🆘 طلبات الدعم</span></span>
-        <span class="admin-nav-count {% if pending_support_count > 0 %}is-alert{% endif %}">
-          {{ pending_support_count if pending_support_count > 0 else support_list|length }}
+        <span class="admin-nav-count {% if support_list|length > 0 %}is-alert{% endif %}">
+          {{ support_list|length }}
         </span>
       </button>
       <button type="button" class="admin-nav-btn" data-admin-tab="reviews">
@@ -195,8 +195,8 @@
         </button>
         <button type="button" class="admin-kpi-card" data-jump-tab="support">
           <span class="admin-kpi-top"><span>🆘 طلبات الدعم</span><span>مراجعة ⬅</span></span>
-          <span class="admin-kpi-value">{{ pending_support_count }}</span>
-          <span class="admin-kpi-hint">قيد الانتظار من إجمالي {{ support_list|length }}</span>
+          <span class="admin-kpi-value">{{ support_list|length }}</span>
+          <span class="admin-kpi-hint">{% if support_list|length > 0 %}طلبات مفتوحة بانتظار الحل{% else %}تم حل جميع الطلبات ✅{% endif %}</span>
         </button>
       </section>
 
@@ -529,7 +529,7 @@
     <div class="admin-panel-group" data-admin-panel="support" id="sec-support">
       <section class="card">
         <div class="section-head">
-          <h2>🆘 طلبات الدعم ونسيان كلمة المرور ({{ pending_support_count }} قيد الانتظار)</h2>
+          <h2>🆘 طلبات الدعم ونسيان كلمة المرور ({{ support_list|length }} مفتوح)</h2>
         </div>
         {% if support_list %}
         <div class="table-wrap">
@@ -550,7 +550,7 @@
                 <td><strong>{{ sr['username'] or 'غير معروف' }}</strong></td>
                 <td dir="ltr" class="small-note">{{ sr['email'] or '—' }}</td>
                 <td><span class="badge badge-category">{{ sr['device_type'] or 'غير محدد' }}</span></td>
-                <td class="small-note">{{ sr['message'] }}</td>
+                <td class="small-note">{% if sr['kind'] == 'forgot_password' %}<span class="badge badge-wait" style="margin-left:0.35rem;">🔑 نسيت كلمة المرور</span>{% else %}<span class="badge badge-category" style="margin-left:0.35rem;">📨 دعم</span>{% endif %}{{ sr['message'] }}</td>
                 <td>
                   {% if sr['status'] == 'pending' %}
                     <span class="badge badge-wait">⏳ بانتظار الرد</span>
@@ -569,7 +569,7 @@
                     {% endif %}
                     {% if sr['status'] != 'completed' %}
                       <form method="POST" action="{{ url_for('admin_dismiss_support', req_id=sr['id']) }}">
-                        <button type="submit" class="btn btn-sm btn-outline">✓ إغلاق</button>
+                        <button type="submit" class="btn btn-sm btn-primary" style="background:rgba(16,185,129,0.2); border-color:rgba(52,211,153,0.55); color:#6ee7b7;">✅ تم حل المشكلة</button>
                       </form>
                     {% endif %}
                   </div>
@@ -580,7 +580,7 @@
           </table>
         </div>
         {% else %}
-        <p class="muted small-note" style="margin-top:0.65rem;">✅ لا توجد طلبات دعم أو استعادة كلمة مرور حالياً.</p>
+        <p class="muted small-note" style="margin-top:0.65rem;">✅ لا توجد طلبات دعم مفتوحة حالياً — أي طلب يتم حلّه يختفي تلقائياً.</p>
         {% endif %}
       </section>
     </div>

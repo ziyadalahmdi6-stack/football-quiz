@@ -27,6 +27,7 @@ except ImportError:
 
 from flask import (
     Flask,
+    Response,
     flash,
     g,
     jsonify,
@@ -40,12 +41,15 @@ from flask import (
 )
 from werkzeug.security import check_password_hash, generate_password_hash
 
+from flags_bank import EXTRA_FLAGS_SVG
+
 from seed_questions import (
     BUILTIN_FLAGS,
     BUILTIN_MAPS,
     FLAG_QUESTIONS,
     INITIAL_QUESTIONS,
     MAP_QUESTIONS,
+    QUESTION_CORRECTIONS,
 )
 from games_bp import GAME_CATALOG, games_bp, init_games_db
 
@@ -207,6 +211,8 @@ def resolve_question_image(form, files, existing_url: str = "") -> str:
         return ""
     if map_code in BUILTIN_MAP_CODES:
         return f"/static/maps/{map_code}.svg"
+    if flag_code in EXTRA_FLAGS_SVG:
+        return f"/flag/{flag_code}.svg"
     if flag_code in BUILTIN_FLAG_CODES:
         return f"/static/flags/{flag_code}.svg"
     return existing_url
@@ -245,7 +251,7 @@ app.config["SEND_FILE_MAX_AGE_DEFAULT"] = 0
 app.config["PERMANENT_SESSION_LIFETIME"] = timedelta(days=365)
 app.config["SESSION_REFRESH_EACH_REQUEST"] = True
 ASSET_VERSION = str(int(time.time()))
-APP_VERSION = "v4.1.2 (2026-12-07)"
+APP_VERSION = "v4.9 (2026-12-09)"
 REMEMBER_COOKIE_NAME = "lamma_accounts"
 MAX_SAVED_DEVICE_ACCOUNTS = 12
 
@@ -259,17 +265,19 @@ RANK_TIERS = [
     {"tier": "diamond", "min": 700, "icon": "💎", "name": "ماسي", "label": "💎 ماسي"},
     {"tier": "legend", "min": 1500, "icon": "👑", "name": "أسطورة اللمّة", "label": "👑 أسطورة اللمّة"},
     {"tier": "emperor", "min": 3000, "icon": "⚡", "name": "إمبراطور اللمّة", "label": "⚡ إمبراطور اللمّة"},
+    {"tier": "sovereign", "min": 5000, "icon": "🌌", "name": "حاكم اللمّة الأعظم", "label": "🌌 حاكم اللمّة الأعظم", "privileged_only": True},
 ]
 
 
-def get_rank_info(score: int) -> dict:
+def get_rank_info(score: int, is_priv: bool = False) -> dict:
     pts = max(0, int(score or 0))
+    eligible = [t for t in RANK_TIERS if (not t.get("privileged_only")) or is_priv]
     cur_idx = 0
-    for idx, t in enumerate(RANK_TIERS):
+    for idx, t in enumerate(eligible):
         if pts >= t["min"]:
             cur_idx = idx
-    cur = RANK_TIERS[cur_idx]
-    nxt = RANK_TIERS[cur_idx + 1] if cur_idx + 1 < len(RANK_TIERS) else None
+    cur = eligible[cur_idx]
+    nxt = eligible[cur_idx + 1] if cur_idx + 1 < len(eligible) else None
     if nxt:
         span = max(1, nxt["min"] - cur["min"])
         pct = max(0, min(100, round(((pts - cur["min"]) / span) * 100)))
@@ -293,18 +301,36 @@ SHOP_ITEMS = [
     {"id": "frame_neon", "slot": "frame", "name": "إطار نيون سماوي", "badge": "⚡ إطار نيون", "price": 100, "desc": "توهج نيون سماوي لامع يميز حسابك بين اللاعبين."},
     {"id": "frame_fire", "slot": "frame", "name": "إطار اللهب الأسطوري", "badge": "🔥 إطار اللهب", "price": 200, "desc": "إطار ناري متوهج لأصحاب التحديات القوية."},
     {"id": "frame_diamond", "slot": "frame", "name": "إطار الماس المتوهج", "badge": "💎 إطار الماس", "price": 400, "desc": "أفخم إطار ماسي لامع في التطبيق."},
+    {"id": "frame_galaxy", "slot": "frame", "name": "إطار المجرة الكونية", "badge": "🌌 إطار المجرة", "price": 650, "desc": "إطار كوني متألق بدرجات البنفسجي والسماوي."},
+    {"id": "frame_rainbow", "slot": "frame", "name": "إطار RGB القيمنق", "badge": "🌈 إطار RGB", "price": 900, "desc": "توهج قيمنق RGB مزدوج الألوان لمحترفي اللمّة."},
+    {"id": "frame_sovereign", "slot": "frame", "name": "إطار حاكم اللمّة الأعظم", "badge": "🌌 إطار الحاكم", "price": 0, "privileged_only": True, "desc": "إطار حصري متوهج يليق فقط بالمشرف بالقدرات."},
     # Titles (ألقاب تجميلية)
     {"id": "title_wolf", "slot": "title", "name": "الذيب", "badge": "🐺 الذيب", "price": 60, "desc": "لقب «🐺 الذيب» يظهر بجانب اسمك."},
     {"id": "title_genius", "slot": "title", "name": "الداهية", "badge": "🧠 الداهية", "price": 120, "desc": "لقب «🧠 الداهية» للمفكرين في الجاسوس والألغاز."},
     {"id": "title_king", "slot": "title", "name": "ملك التحدي", "badge": "👑 ملك التحدي", "price": 250, "desc": "لقب «👑 ملك التحدي» يظهر بفخر للجميع."},
-    {"id": "title_unstoppable", "slot": "title", "name": "لا يُقهر", "badge": "⚡ لا يُقهر", "price": 500, "desc": "أعلى لقب شرفي في متجر النقاط."},
+    {"id": "title_sniper", "slot": "title", "name": "القنّاص", "badge": "🎯 القنّاص", "price": 350, "desc": "لقب «🎯 القنّاص» لأصحاب الإجابات السريعة والدقيقة."},
+    {"id": "title_unstoppable", "slot": "title", "name": "لا يُقهر", "badge": "⚡ لا يُقهر", "price": 500, "desc": "لقب شرفي رفيع المستوى في متجر النقاط."},
+    {"id": "title_champion", "slot": "title", "name": "بطل الملاعب", "badge": "🏆 بطل الملاعب", "price": 750, "desc": "أعلى لقب شرفي عام في متجر النقاط."},
+    {"id": "title_sovereign", "slot": "title", "name": "حاكم اللمّة الأعظم", "badge": "🌌 حاكم اللمّة", "price": 0, "privileged_only": True, "desc": "لقب ملكي حصري لا يتاح إلا للمشرف بالقدرات."},
     # Name Colors (ألوان وتوهج الاسم)
     {"id": "color_emerald", "slot": "color", "name": "لمعان زمردي", "badge": "💚 زمردي", "price": 40, "desc": "يظهر اسمك باللون الزمردي المتألق."},
     {"id": "color_gold", "slot": "color", "name": "لمعان ذهبي", "badge": "💛 ذهبي", "price": 80, "desc": "يظهر اسمك باللون الذهبي اللامع."},
     {"id": "color_purple", "slot": "color", "name": "لمعان كوني", "badge": "💜 كوني", "price": 150, "desc": "تدرج بنفسجي سماوي فريد لاسمك."},
     {"id": "color_crimson", "slot": "color", "name": "لمعان ناري", "badge": "❤️ ناري", "price": 220, "desc": "لون ياقوتي ناري لافت في قائمة المتصدرين."},
+    {"id": "color_cyan", "slot": "color", "name": "لمعان ثلجي نيون", "badge": "❄️ ثلجي نيون", "price": 300, "desc": "إضاءة سماوية ثلجية حادة للاسم."},
+    {"id": "color_rainbow", "slot": "color", "name": "لمعان RGB متدرج", "badge": "🌈 RGB متحرك", "price": 600, "desc": "تدرج ألوان RGB مبهر لاسمك في كل الصفحات."},
+    {"id": "color_sovereign", "slot": "color", "name": "هالة الحاكم الملكية", "badge": "✨ هالة الحاكم", "price": 0, "privileged_only": True, "desc": "توهج ذهبي وبنفسجي حصري للمشرف بالقدرات فقط."},
 ]
 SHOP_ITEMS_MAP = {it["id"]: it for it in SHOP_ITEMS}
+
+
+def _safe_equipped_id(item_id: str, is_priv: bool) -> str:
+    it = SHOP_ITEMS_MAP.get(item_id or "")
+    if not it:
+        return ""
+    if it.get("privileged_only") and not is_priv:
+        return ""
+    return item_id
 
 
 def _parse_owned_items(raw_json) -> list[str]:
@@ -473,11 +499,11 @@ def inject_asset_version():
         saved_accounts = get_saved_accounts_rows(get_db())
     my_role_badge = get_user_role_badge(g.user["username"]) if g.user is not None else ""
     my_role_is_gold = is_privileged_username(g.user["username"]) if g.user is not None else False
-    my_rank = get_rank_info(g.user["score"]) if g.user is not None else None
+    my_rank = get_rank_info(g.user["score"], is_priv=my_role_is_gold) if g.user is not None else None
     my_coins = _get_available_coins(g.user) if g.user is not None else 0
-    eq_frame = (g.user["equipped_frame"] or "") if (g.user is not None and "equipped_frame" in g.user.keys()) else ""
-    eq_title = (g.user["equipped_title"] or "") if (g.user is not None and "equipped_title" in g.user.keys()) else ""
-    eq_color = (g.user["equipped_color"] or "") if (g.user is not None and "equipped_color" in g.user.keys()) else ""
+    eq_frame = _safe_equipped_id((g.user["equipped_frame"] or "") if (g.user is not None and "equipped_frame" in g.user.keys()) else "", my_role_is_gold)
+    eq_title = _safe_equipped_id((g.user["equipped_title"] or "") if (g.user is not None and "equipped_title" in g.user.keys()) else "", my_role_is_gold)
+    eq_color = _safe_equipped_id((g.user["equipped_color"] or "") if (g.user is not None and "equipped_color" in g.user.keys()) else "", my_role_is_gold)
     eq_title_label = SHOP_ITEMS_MAP[eq_title]["badge"] if eq_title in SHOP_ITEMS_MAP else ""
     return {
         "asset_ver": ASSET_VERSION,
@@ -744,6 +770,38 @@ def init_db():
                 "INSERT INTO settings (key, value) VALUES ('allow_self_register', '1')"
             )
 
+        for old_text, fixed_q in QUESTION_CORRECTIONS.items():
+            old_row = cur.execute(
+                "SELECT id FROM questions WHERE question_text = ?", (old_text,)
+            ).fetchone()
+            if old_row is None:
+                continue
+            new_text = fixed_q["question_text"]
+            if new_text != old_text:
+                dup_row = cur.execute(
+                    "SELECT id FROM questions WHERE question_text = ?", (new_text,)
+                ).fetchone()
+                if dup_row is not None:
+                    continue
+            cur.execute(
+                """
+                UPDATE questions
+                SET question_text = ?, option_a = ?, option_b = ?, option_c = ?, option_d = ?,
+                    correct_index = ?, hint = ?
+                WHERE question_text = ?
+                """,
+                (
+                    new_text,
+                    fixed_q["option_a"],
+                    fixed_q["option_b"],
+                    fixed_q["option_c"],
+                    fixed_q["option_d"],
+                    fixed_q["correct_index"],
+                    fixed_q.get("hint", ""),
+                    old_text,
+                ),
+            )
+
         existing_q_keys = {
             (r[0], r[1] or "")
             for r in cur.execute("SELECT question_text, image_url FROM questions").fetchall()
@@ -942,11 +1000,111 @@ def get_user_rank(user_id: int) -> int:
     return 1
 
 
-def get_player_stats(user: sqlite3.Row, category: str = "") -> dict:
+QUIZ_GROUPS = [
+    {
+        "id": "football",
+        "title": "كرة القدم",
+        "icon": "⚽",
+        "subtitle": "دوري أبطال أوروبا، كأس العالم، الكرة العربية، وألغاز اللاعبين",
+        "accent": "emerald",
+        "categories": [
+            "دوري الأبطال",
+            "كأس العالم",
+            "الكرة العربية",
+            "ألغاز اللاعبين",
+            "أرقام وإنجازات",
+            "قوانين وألغاز",
+        ],
+        "default_cat": "الكل",
+        "pills": [
+            "الكل",
+            "دوري الأبطال",
+            "كأس العالم",
+            "الكرة العربية",
+            "ألغاز اللاعبين",
+            "أرقام وإنجازات",
+            "قوانين وألغاز",
+        ],
+    },
+    {
+        "id": "flags",
+        "title": "أعلام وخرائط الدول",
+        "icon": "🏳️",
+        "subtitle": "80 علم دولة ومنتخب مصوّر، خرائط الدول، العواصم والعملات",
+        "accent": "sky",
+        "categories": ["أعلام المنتخبات", "خرائط الدول", "دول وعواصم", "جغرافيا وعملات"],
+        "default_cat": "أعلام المنتخبات",
+        "pills": ["أعلام المنتخبات", "خرائط الدول", "دول وعواصم", "جغرافيا وعملات", "الكل"],
+    },
+    {
+        "id": "riddles",
+        "title": "ألغاز وذكاء",
+        "icon": "🧩",
+        "subtitle": "ألغاز شيّقة، فوازير ممتعة، وتحديات ذكاء ورياضيات",
+        "accent": "purple",
+        "categories": ["ألغاز", "رياضيات وذكاء"],
+        "default_cat": "ألغاز",
+        "pills": ["ألغاز", "رياضيات وذكاء", "الكل"],
+    },
+    {
+        "id": "general",
+        "title": "معلومات عامة وتاريخ",
+        "icon": "🌍",
+        "subtitle": "معلومات عامة، ثقافة إسلامية وتاريخ، وأسئلة وجواب",
+        "accent": "amber",
+        "categories": ["معلومات عامة", "ثقافة إسلامية وتاريخ", "أسئلة وجواب"],
+        "default_cat": "الكل",
+        "pills": ["الكل", "معلومات عامة", "ثقافة إسلامية وتاريخ", "أسئلة وجواب"],
+    },
+    {
+        "id": "science",
+        "title": "علوم وتقنية",
+        "icon": "🔬",
+        "subtitle": "علوم وفضاء، تقنية وألعاب، وعلوم ثاني متوسط (ف1)",
+        "accent": "cyan",
+        "categories": ["علوم وفضاء", "تقنية وألعاب", "علوم ثاني متوسط (ف1)"],
+        "default_cat": "الكل",
+        "pills": ["الكل", "علوم وفضاء", "تقنية وألعاب", "علوم ثاني متوسط (ف1)"],
+    },
+    {
+        "id": "cars",
+        "title": "عالم السيارات",
+        "icon": "🏎️",
+        "subtitle": "شركات السيارات، الشعارات، الموديلات، والمحركات",
+        "accent": "rose",
+        "categories": ["سيارات"],
+        "default_cat": "سيارات",
+        "pills": ["سيارات"],
+    },
+]
+QUIZ_GROUP_MAP = {grp["id"]: grp for grp in QUIZ_GROUPS}
+_CAT_TO_GROUP = {cat: grp["id"] for grp in QUIZ_GROUPS for cat in grp["categories"]}
+
+
+def _resolve_group_and_cats(group_id: str = "", category: str = "") -> tuple[str, str, list[str] | None]:
+    gid = (group_id or "").strip()
+    cat = (category or "").strip()
+    if not gid and cat and cat != "الكل":
+        gid = _CAT_TO_GROUP.get(cat, "all")
+    if gid not in QUIZ_GROUP_MAP:
+        gid = "all" if gid else ""
+    grp = QUIZ_GROUP_MAP.get(gid)
+    if grp:
+        allowed = list(grp["categories"])
+        if not cat:
+            cat = grp["default_cat"]
+        if cat != "الكل" and cat not in allowed:
+            cat = grp["default_cat"]
+        return gid, cat, allowed
+    return ("all" if gid == "all" else ""), (cat or "الكل"), None
+
+
+def get_player_stats(user: sqlite3.Row, category: str = "", group_id: str = "") -> dict:
     db = get_db()
-    if category and category != "الكل":
+    gid, cat, allowed = _resolve_group_and_cats(group_id, category)
+    if cat and cat != "الكل":
         total_q = db.execute(
-            "SELECT COUNT(*) FROM questions WHERE category = ?", (category,)
+            "SELECT COUNT(*) FROM questions WHERE category = ?", (cat,)
         ).fetchone()[0]
         answered_q = db.execute(
             """
@@ -954,7 +1112,20 @@ def get_player_stats(user: sqlite3.Row, category: str = "") -> dict:
             JOIN questions q ON q.id = a.question_id
             WHERE a.user_id = ? AND q.category = ?
             """,
-            (user["id"], category),
+            (user["id"], cat),
+        ).fetchone()[0]
+    elif allowed:
+        ph = ",".join("?" for _ in allowed)
+        total_q = db.execute(
+            f"SELECT COUNT(*) FROM questions WHERE category IN ({ph})", allowed
+        ).fetchone()[0]
+        answered_q = db.execute(
+            f"""
+            SELECT COUNT(*) FROM answers a
+            JOIN questions q ON q.id = a.question_id
+            WHERE a.user_id = ? AND q.category IN ({ph})
+            """,
+            [user["id"], *allowed],
         ).fetchone()[0]
     else:
         total_q = db.execute("SELECT COUNT(*) FROM questions").fetchone()[0]
@@ -975,9 +1146,10 @@ def get_player_stats(user: sqlite3.Row, category: str = "") -> dict:
     }
 
 
-def get_next_question(user_id: int, category: str = ""):
+def get_next_question(user_id: int, category: str = "", group_id: str = ""):
     db = get_db()
-    if category and category != "الكل":
+    gid, cat, allowed = _resolve_group_and_cats(group_id, category)
+    if cat and cat != "الكل":
         row = db.execute(
             """
             SELECT q.* FROM questions q
@@ -986,7 +1158,19 @@ def get_next_question(user_id: int, category: str = ""):
             ORDER BY q.id ASC
             LIMIT 1
             """,
-            (category, user_id),
+            (cat, user_id),
+        ).fetchone()
+    elif allowed:
+        ph = ",".join("?" for _ in allowed)
+        row = db.execute(
+            f"""
+            SELECT q.* FROM questions q
+            WHERE q.category IN ({ph})
+              AND q.id NOT IN (SELECT question_id FROM answers WHERE user_id = ?)
+            ORDER BY q.id ASC
+            LIMIT 1
+            """,
+            [*allowed, user_id],
         ).fetchone()
     else:
         row = db.execute(
@@ -1371,10 +1555,11 @@ def api_admin_support_unseen():
         last_seen = 0
     rows = db.execute(
         """
-        SELECT id, username, message, created_at
-        FROM support_requests
-        WHERE status = 'pending' AND id > ?
-        ORDER BY id ASC
+        SELECT sr.id, sr.username, sr.message, sr.created_at
+        FROM support_requests sr
+        JOIN users u ON u.id = sr.user_id
+        WHERE sr.status = 'pending' AND sr.id > ?
+        ORDER BY sr.id ASC
         LIMIT 20
         """,
         (last_seen,),
@@ -1735,7 +1920,10 @@ def support_page():
                 return redirect(url_for("support_page"))
 
             if act == "support_ticket":
-                msg_text = (request.form.get("message") or "").strip() or "طلب دعم فني"
+                msg_text = (request.form.get("message") or "").strip()[:800]
+                if len(msg_text) < 4:
+                    flash("⚠️ الرجاء كتابة تفاصيل مشكلتك (4 أحرف على الأقل).", "error")
+                    return redirect(url_for("support_page"))
                 db.execute(
                     """
                     INSERT INTO support_requests (user_id, username, email, device_type, kind, message, status)
@@ -1747,27 +1935,43 @@ def support_page():
                 flash("تم إرسال رسالتك إلى فريق الدعم (المشرف) بنجاح.", "success")
                 return redirect(url_for("support_page"))
         else:
-            # Forgot password / guest support
+            # Forgot password / guest support (strictly verified against real accounts)
             uname = (request.form.get("username") or "").strip()
             email = (request.form.get("email") or "").strip().lower()
-            msg_text = (request.form.get("message") or "").strip() or "نسيت كلمة المرور وأطلب رابط التغيير على الإيميل"
+            msg_text = (request.form.get("message") or "").strip()[:600]
 
-            if not uname and not email:
-                flash("أدخل اسم اللاعب أو البريد الإلكتروني لإرسال طلب الدعم.", "error")
+            if not uname:
+                flash("⚠️ أدخل اسم حسابك المسجل في التطبيق.", "error")
                 return redirect(url_for("support_page"))
 
-            matched = None
-            if uname:
-                matched = db.execute("SELECT * FROM users WHERE username_lower = ?", (uname.lower(),)).fetchone()
-            if matched is None and email:
-                matched = db.execute("SELECT * FROM users WHERE lower(email) = ?", (email,)).fetchone()
+            matched = db.execute("SELECT * FROM users WHERE username_lower = ?", (uname.lower(),)).fetchone()
             if matched is not None and is_hidden_recovery_username(matched["username_lower"]):
                 matched = None
 
-            if matched is not None:
-                if effective_monthly_pw_resets(matched) >= MAX_MONTHLY_PW_CHANGES or effective_monthly_pw_changes(matched) >= MAX_MONTHLY_PW_CHANGES:
-                    flash("استنفذت كل التغييرات", "error")
-                    return redirect(url_for("support_page"))
+            if matched is None:
+                flash("⚠️ هذا الحساب غير موجود! لا يمكن إرسال طلب استعادة لحساب غير مسجل.", "error")
+                return redirect(url_for("support_page"))
+
+            acc_email = (matched["email"] or "").strip().lower()
+            if acc_email and email != acc_email:
+                flash("⚠️ البريد الإلكتروني غير مطابق للبريد المسجل في هذا الحساب!", "error")
+                return redirect(url_for("support_page"))
+
+            if len(msg_text) < 10:
+                flash("⚠️ يجب أن تكتب بوضوح كيف نسيت كلمة المرور (10 أحرف على الأقل).", "error")
+                return redirect(url_for("support_page"))
+
+            if effective_monthly_pw_resets(matched) >= MAX_MONTHLY_PW_CHANGES or effective_monthly_pw_changes(matched) >= MAX_MONTHLY_PW_CHANGES:
+                flash("استنفذت كل التغييرات", "error")
+                return redirect(url_for("support_page"))
+
+            existing_pending = db.execute(
+                "SELECT id FROM support_requests WHERE user_id = ? AND kind = 'forgot_password' AND status = 'pending'",
+                (matched["id"],),
+            ).fetchone()
+            if existing_pending:
+                flash("⏳ لديك طلب استعادة كلمة مرور قيد المراجعة بالفعل — انتظر رد المشرف.", "info")
+                return redirect(url_for("support_page"))
 
             db.execute(
                 """
@@ -1775,9 +1979,9 @@ def support_page():
                 VALUES (?, ?, ?, ?, 'forgot_password', ?, 'pending')
                 """,
                 (
-                    matched["id"] if matched else None,
-                    matched["username"] if matched else uname,
-                    email or (matched["email"] if matched else ""),
+                    matched["id"],
+                    matched["username"],
+                    acc_email or email,
                     detected_device,
                     msg_text,
                 ),
@@ -1930,6 +2134,10 @@ def reset_password_with_token(token: str):
 
 @app.route("/logout")
 def logout():
+    if g.user is not None:
+        db = get_db()
+        db.execute("UPDATE users SET last_seen_at = 0 WHERE id = ?", (g.user["id"],))
+        db.commit()
     clear_active_device_user()
     flash("تم تسجيل الخروج بنجاح. حساباتك ما زالت محفوظة على هذا الجهاز للدخول السريع.", "info")
     return redirect(url_for("login"))
@@ -1988,27 +2196,74 @@ def account_forget():
     return redirect(url_for("support_page") if g.user is not None else url_for("login"))
 
 
+def _subcategories_for_group(group_id: str, db_categories: list[str]) -> list[str]:
+    grp = QUIZ_GROUP_MAP.get(group_id)
+    if grp:
+        return [c for c in grp["pills"] if c == "الكل" or c in db_categories] or list(grp["pills"])
+    return ["الكل"] + db_categories
+
+
 @app.route("/play")
 @login_required
 def play():
-    category = (request.args.get("category") or "الكل").strip()
+    raw_group = (request.args.get("group") or "").strip()
+    raw_cat = (request.args.get("category") or "").strip()
+    show_picker = (not raw_group) and (not raw_cat)
+
     db = get_db()
     cat_rows = db.execute(
         "SELECT DISTINCT category FROM questions ORDER BY category ASC"
     ).fetchall()
-    categories = ["الكل"] + [r["category"] for r in cat_rows]
-    if category not in categories:
-        category = "الكل"
+    all_db_cats = [r["category"] for r in cat_rows]
 
-    question = get_next_question(g.user["id"], category)
-    stats = get_player_stats(g.user, category)
+    tot_by_cat = {
+        r["category"]: r["cnt"]
+        for r in db.execute("SELECT category, COUNT(*) AS cnt FROM questions GROUP BY category").fetchall()
+    }
+    ans_by_cat = {
+        r["category"]: r["cnt"]
+        for r in db.execute(
+            """
+            SELECT q.category AS category, COUNT(*) AS cnt
+            FROM answers a JOIN questions q ON q.id = a.question_id
+            WHERE a.user_id = ?
+            GROUP BY q.category
+            """,
+            (g.user["id"],),
+        ).fetchall()
+    }
+
+    quiz_groups_info = []
+    for grp in QUIZ_GROUPS:
+        tot = sum(tot_by_cat.get(c, 0) for c in grp["categories"])
+        ans = sum(ans_by_cat.get(c, 0) for c in grp["categories"])
+        quiz_groups_info.append({
+            **grp,
+            "total": tot,
+            "answered": ans,
+        })
+
+    group_id, category, _ = _resolve_group_and_cats(raw_group or ("all" if show_picker else ""), raw_cat or "الكل")
+    if group_id not in QUIZ_GROUP_MAP and group_id != "all":
+        group_id = "all"
+    subcategories = _subcategories_for_group(group_id, all_db_cats)
+    if category not in subcategories and category != "الكل":
+        category = subcategories[0] if subcategories else "الكل"
+
+    active_group = QUIZ_GROUP_MAP.get(group_id)
+    question = get_next_question(g.user["id"], category, group_id)
+    stats = get_player_stats(g.user, category, group_id)
     priv_correct_index = question["correct_index"] if (question is not None and is_ziad_owner()) else None
     return render_template(
         "play.html",
         question=question,
         stats=stats,
-        categories=categories,
+        categories=subcategories,
         current_category=category,
+        current_group=group_id,
+        active_group=active_group,
+        quiz_groups=quiz_groups_info,
+        show_picker=show_picker,
         priv_correct_index=priv_correct_index,
     )
 
@@ -2020,6 +2275,7 @@ def api_answer():
     question_id = data.get("question_id")
     selected_option = data.get("selected_option")
     category = (data.get("category") or "الكل").strip()
+    group_id = (data.get("group") or "").strip()
 
     try:
         question_id = int(question_id)
@@ -2090,9 +2346,21 @@ def api_answer():
             "points_earned": points_earned,
             "streak_bonus": streak_bonus,
             "hint": question["hint"],
-            "stats": get_player_stats(updated_user, category),
+            "stats": get_player_stats(updated_user, category, group_id),
         }
     )
+
+
+@app.route("/flag/<string:code>.svg")
+def serve_flag_svg(code: str):
+    svg = EXTRA_FLAGS_SVG.get(code)
+    if svg:
+        return Response(svg, mimetype="image/svg+xml", headers={"Cache-Control": "public, max-age=86400"})
+    if re.fullmatch(r"[a-z0-9-]+", code or ""):
+        flags_dir = os.path.join(BUNDLE_DIR, "static", "flags")
+        if os.path.isfile(os.path.join(flags_dir, f"{code}.svg")):
+            return send_from_directory(flags_dir, f"{code}.svg", mimetype="image/svg+xml")
+    return ("", 404)
 
 
 @app.route("/uploads/<path:filename>")
@@ -2103,11 +2371,32 @@ def uploaded_file(filename: str):
 @app.route("/api/next-question")
 @login_required
 def api_next_question():
-    category = (request.args.get("category") or "الكل").strip()
-    question = get_next_question(g.user["id"], category)
-    stats = get_player_stats(g.user, category)
+    raw_group = (request.args.get("group") or "").strip()
+    raw_cat = (request.args.get("category") or "").strip()
+    group_id, category, _ = _resolve_group_and_cats(raw_group, raw_cat)
+    if raw_group and group_id not in QUIZ_GROUP_MAP:
+        group_id = "all"
+
+    db = get_db()
+    all_db_cats = [
+        r["category"]
+        for r in db.execute("SELECT DISTINCT category FROM questions ORDER BY category ASC").fetchall()
+    ]
+    subcategories = _subcategories_for_group(group_id, all_db_cats)
+    grp_obj = QUIZ_GROUP_MAP.get(group_id)
+
+    question = get_next_question(g.user["id"], category, group_id)
+    stats = get_player_stats(g.user, category, group_id)
+    base_payload = {
+        "group": group_id or "all",
+        "group_title": grp_obj["title"] if grp_obj else "جميع الأقسام",
+        "group_icon": grp_obj["icon"] if grp_obj else "🎲",
+        "category": category,
+        "subcategories": subcategories,
+        "stats": stats,
+    }
     if question is None:
-        return jsonify({"done": True, "question": None, "stats": stats})
+        return jsonify({**base_payload, "done": True, "question": None})
     q_payload = {
         "id": question["id"],
         "question_text": question["question_text"],
@@ -2123,13 +2412,7 @@ def api_next_question():
     }
     if is_ziad_owner():
         q_payload["priv_correct_index"] = question["correct_index"]
-    return jsonify(
-        {
-            "done": False,
-            "question": q_payload,
-            "stats": stats,
-        }
-    )
+    return jsonify({**base_payload, "done": False, "question": q_payload})
 
 
 @app.route("/play/reset-self", methods=["POST"])
@@ -2146,11 +2429,21 @@ def reset_self():
     return redirect(url_for("play"))
 
 
+def is_user_online(user_id: int, last_seen_at, now_ts: float | None = None) -> bool:
+    if g.user is not None and g.user["id"] == user_id:
+        return True
+    ts = float(last_seen_at or 0)
+    if ts <= 0:
+        return False
+    now_val = time.time() if now_ts is None else now_ts
+    return (now_val - ts) <= ONLINE_WINDOW_SECS
+
+
 def get_snake_leaderboard_rows(limit: int = 20) -> list[dict]:
     db = get_db()
     rows = db.execute(
         """
-        SELECT s.user_id, u.username, s.best_score, s.updated_at
+        SELECT s.user_id, u.username, u.last_seen_at, s.best_score, s.updated_at
         FROM snake_scores s
         JOIN users u ON u.id = s.user_id
         WHERE s.best_score > 0 AND u.username_lower != ?
@@ -2159,6 +2452,7 @@ def get_snake_leaderboard_rows(limit: int = 20) -> list[dict]:
         """,
         (HIDDEN_RECOVERY_USERNAME.lower(), limit),
     ).fetchall()
+    now_ts = time.time()
     result = []
     for idx, r in enumerate(rows, start=1):
         result.append(
@@ -2166,6 +2460,7 @@ def get_snake_leaderboard_rows(limit: int = 20) -> list[dict]:
                 "rank": idx,
                 "user_id": r["user_id"],
                 "username": r["username"],
+                "is_online": is_user_online(r["user_id"], r["last_seen_at"], now_ts),
                 "role_badge": get_user_role_badge(r["username"]),
                 "role_is_gold": is_privileged_username(r["username"]),
                 "best_score": r["best_score"],
@@ -2193,7 +2488,7 @@ def get_leaderboard_rows() -> list[dict]:
     total_q = db.execute("SELECT COUNT(*) FROM questions").fetchone()[0]
     rows = db.execute(
         """
-        SELECT u.id, u.username, u.score, u.correct_count, u.wrong_count, u.streak, u.best_streak, u.math_points,
+        SELECT u.id, u.username, u.last_seen_at, u.score, u.correct_count, u.wrong_count, u.streak, u.best_streak, u.math_points,
                u.equipped_frame, u.equipped_title, u.equipped_color,
                (SELECT COUNT(*) FROM answers a WHERE a.user_id = u.id) AS answered_count
         FROM users u
@@ -2202,24 +2497,29 @@ def get_leaderboard_rows() -> list[dict]:
         """,
         (HIDDEN_RECOVERY_USERNAME.lower(),),
     ).fetchall()
+    now_ts = time.time()
     result = []
     for idx, r in enumerate(rows, start=1):
         pct = round((r["answered_count"] / total_q) * 100) if total_q > 0 else 0
-        rank_info = get_rank_info(r["score"])
-        eq_title = r["equipped_title"] or ""
+        row_is_priv = is_privileged_username(r["username"])
+        rank_info = get_rank_info(r["score"], is_priv=row_is_priv)
+        eq_frame = _safe_equipped_id(r["equipped_frame"] or "", row_is_priv)
+        eq_title = _safe_equipped_id(r["equipped_title"] or "", row_is_priv)
+        eq_color = _safe_equipped_id(r["equipped_color"] or "", row_is_priv)
         result.append(
             {
                 "rank": idx,
                 "id": r["id"],
                 "username": r["username"],
+                "is_online": is_user_online(r["id"], r["last_seen_at"], now_ts),
                 "role_badge": get_user_role_badge(r["username"]),
-                "role_is_gold": is_privileged_username(r["username"]),
+                "role_is_gold": row_is_priv,
                 "rank_tier": rank_info["tier"],
                 "rank_label": rank_info["label"],
-                "equipped_frame": r["equipped_frame"] or "",
+                "equipped_frame": eq_frame,
                 "equipped_title": eq_title,
                 "equipped_title_label": SHOP_ITEMS_MAP[eq_title]["badge"] if eq_title in SHOP_ITEMS_MAP else "",
-                "equipped_color": r["equipped_color"] or "",
+                "equipped_color": eq_color,
                 "score": r["score"],
                 "correct_count": r["correct_count"],
                 "wrong_count": r["wrong_count"],
@@ -2346,9 +2646,12 @@ def admin_dashboard():
     questions = db.execute("SELECT * FROM questions ORDER BY id DESC").fetchall()
     support_list = db.execute(
         """
-        SELECT sr.* FROM support_requests sr
+        SELECT sr.*
+        FROM support_requests sr
+        JOIN users u ON u.id = sr.user_id
+        WHERE sr.status != 'completed'
         ORDER BY sr.id DESC
-        LIMIT 25
+        LIMIT 50
         """
     ).fetchall()
     allow_self_register = get_setting("allow_self_register", "1") == "1"
@@ -2854,8 +3157,8 @@ def admin_dismiss_support(req_id: int):
     db = get_db()
     db.execute("UPDATE support_requests SET status = 'completed' WHERE id = ?", (req_id,))
     db.commit()
-    flash("تم إغلاق طلب الدعم.", "info")
-    return redirect(url_for("admin_dashboard"))
+    flash("✅ تم حل المشكلة وإخفاء طلب الدعم.", "success")
+    return redirect(url_for("admin_dashboard", tab="support"))
 
 
 @app.route("/admin/reviews/<int:review_id>/delete", methods=["POST"])
@@ -4454,11 +4757,12 @@ def shop_page():
         return redirect(url_for("login"))
     owned = _parse_owned_items(g.user["shop_owned"])
     coins = _get_available_coins(g.user)
-    rank_info = get_rank_info(g.user["score"])
+    is_priv = is_privileged_username(g.user["username"])
+    rank_info = get_rank_info(g.user["score"], is_priv=is_priv)
     equipped = {
-        "frame": g.user["equipped_frame"] or "",
-        "title": g.user["equipped_title"] or "",
-        "color": g.user["equipped_color"] or "",
+        "frame": _safe_equipped_id(g.user["equipped_frame"] or "", is_priv),
+        "title": _safe_equipped_id(g.user["equipped_title"] or "", is_priv),
+        "color": _safe_equipped_id(g.user["equipped_color"] or "", is_priv),
     }
     return render_template(
         "shop.html",
@@ -4480,6 +4784,8 @@ def api_shop_buy():
     item = SHOP_ITEMS_MAP.get(item_id)
     if not item:
         return jsonify({"error": "هذا العنصر غير موجود في المتجر."}), 404
+    if item.get("privileged_only") and not is_privileged_username(g.user["username"]):
+        return jsonify({"error": "🔒 هذا العنصر حصري لمشرف القدرات فقط (لا يتاح لمشرف الاسم أو اللاعبين)."}), 403
     db = get_db()
     uid = int(g.user["id"])
     user_row = db.execute("SELECT * FROM users WHERE id = ?", (uid,)).fetchone()
@@ -4527,6 +4833,8 @@ def api_shop_equip():
     owned = _parse_owned_items(user_row["shop_owned"])
     if item_id:
         item = SHOP_ITEMS_MAP.get(item_id)
+        if item and item.get("privileged_only") and not is_privileged_username(g.user["username"]):
+            return jsonify({"error": "🔒 هذا العنصر حصري لمشرف القدرات فقط (لا يتاح لمشرف الاسم أو اللاعبين)."}), 403
         if not item or item["slot"] != slot or item_id not in owned:
             return jsonify({"error": "يجب شراء العنصر أولاً قبل تفعيله."}), 400
     slot_col = {"frame": "equipped_frame", "title": "equipped_title", "color": "equipped_color"}[slot]

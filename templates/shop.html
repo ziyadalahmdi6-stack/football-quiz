@@ -16,7 +16,7 @@
 
   <div class="shop-rank-box">
     <div class="section-head" style="margin-bottom:0.45rem;">
-      <span class="bold">🏆 مسار الرتب (من البرونزي حتى إمبراطور اللمّة)</span>
+      <span class="bold">🏆 مسار الرتب (من البرونزي حتى إمبراطور اللمّة + رتبة مشرف القدرات)</span>
       <span class="muted small-note">
         {% if rank_info.next_at %}
           نقاطك {{ g.user['score'] }} / {{ rank_info.next_at }} للوصول إلى {{ rank_info.next_label }}
@@ -27,9 +27,14 @@
     </div>
     <div class="shop-rank-track">
       {% for rt in rank_tiers %}
-        <div class="shop-rank-step {% if g.user['score'] >= rt.min %}is-reached{% endif %} {% if rt.tier == rank_info.tier %}is-current{% endif %}">
+        {% set rt_priv_ok = (not rt.get('privileged_only')) or my_role_is_gold %}
+        <div class="shop-rank-step {% if rt_priv_ok and g.user['score'] >= rt.min %}is-reached{% endif %} {% if rt.tier == rank_info.tier %}is-current{% endif %} {% if rt.get('privileged_only') and not my_role_is_gold %}is-priv-locked{% endif %}">
           <span class="rank-pill rank-{{ rt.tier }}">{{ rt.label }}</span>
-          <span class="muted small-note">{{ rt.min }}+ نقطة</span>
+          {% if rt.get('privileged_only') and not my_role_is_gold %}
+            <span class="muted small-note">🔒 مشرف بالقدرات فقط ({{ rt.min }}+ نقطة)</span>
+          {% else %}
+            <span class="muted small-note">{{ rt.min }}+ نقطة</span>
+          {% endif %}
         </div>
       {% endfor %}
     </div>
@@ -54,15 +59,23 @@
           <span class="shop-item-preview {% if it.slot == 'frame' %}{{ it.id }}{% elif it.slot == 'color' %}{{ it.id }}{% endif %}">
             {{ it.badge }}
           </span>
-          <span class="badge badge-points">🪙 {{ it.price }}</span>
+          {% if it.get('privileged_only') %}
+            <span class="badge badge-points">👑 حصري لمشرف القدرات</span>
+          {% else %}
+            <span class="badge badge-points">🪙 {{ it.price }}</span>
+          {% endif %}
         </div>
         <h3>{{ it.name }}</h3>
         <p class="muted small-note">{{ it.desc }}</p>
         <div class="shop-item-actions">
-          {% if is_eq %}
+          {% if it.get('privileged_only') and not my_role_is_gold %}
+            <button type="button" class="btn btn-outline btn-sm" disabled>🔒 لمشرف القدرات فقط</button>
+          {% elif is_eq %}
             <span class="badge badge-ok">✅ مفعّل الآن</span>
           {% elif is_owned %}
             <button type="button" class="btn btn-primary btn-sm shop-equip-btn" data-id="{{ it.id }}" data-slot="{{ it.slot }}">تفعيل الآن ✨</button>
+          {% elif it.get('privileged_only') %}
+            <button type="button" class="btn btn-primary btn-sm shop-buy-btn" data-id="{{ it.id }}">تفعيل مجاني 👑</button>
           {% else %}
             <button type="button" class="btn btn-primary btn-sm shop-buy-btn" data-id="{{ it.id }}" {% if available_coins < it.price %}disabled{% endif %}>
               {% if available_coins >= it.price %}شراء بـ {{ it.price }} 🪙{% else %}تحتاج {{ it.price }} 🪙{% endif %}

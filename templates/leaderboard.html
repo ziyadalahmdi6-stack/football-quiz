@@ -9,7 +9,9 @@
       <p class="muted">عرض 10 لاعبين في كل مجموعة — يتم تحديث الترتيب تلقائياً كل 5 ثوانٍ</p>
     </div>
     <div class="inline-form">
-      <span class="badge badge-points">👥 {{ players|length }} لاعب • 10 لكل صفحة</span>
+      {% set online_count = players|selectattr('is_online')|list|length %}
+      <span class="badge badge-ok" id="lb-online-count">🟢 {{ online_count }} متصل الآن</span>
+      <span class="badge badge-points" id="lb-total-count">👥 {{ players|length }} لاعب • 10 لكل صفحة</span>
       <button type="button" class="btn btn-outline btn-sm" id="refresh-board-btn">🔄 تحديث الآن</button>
     </div>
   </div>
@@ -45,6 +47,7 @@
             <tr>
               <th>الترتيب</th>
               <th>اللاعب</th>
+              <th>الحالة</th>
               <th>النقاط</th>
               <th>نقاط الضرب</th>
               <th>صح</th>
@@ -69,6 +72,13 @@
                 {% if p.equipped_title_label %}<span class="shop-title-chip">{{ p.equipped_title_label }}</span>{% endif %}
                 {% if p.role_badge %}<span class="role-chip {{ 'role-gold' if p.role_is_gold else 'role-mod' }}">{{ p.role_badge }}</span>{% endif %}
               </td>
+              <td>
+                {% if p.is_online %}
+                  <span class="lb-status-pill is-online"><span class="lb-status-dot"></span>متصل</span>
+                {% else %}
+                  <span class="lb-status-pill is-offline"><span class="lb-status-dot"></span>غير متصل</span>
+                {% endif %}
+              </td>
               <td><span class="gold bold">{{ p.score }}</span></td>
               <td><span class="badge badge-points">✖️➗ {{ p.math_points }}</span></td>
               <td class="emerald bold">{{ p.correct_count }}</td>
@@ -89,6 +99,7 @@
             <tr>
               <th>الترتيب</th>
               <th>اللاعب</th>
+              <th>الحالة</th>
               <th>النقاط</th>
               <th>نقاط الضرب</th>
               <th>صح</th>
@@ -99,7 +110,7 @@
           </thead>
           <tbody id="leaderboard-body">
             <tr>
-              <td colspan="8" class="empty-cell">لا يوجد لاعبون مسجلون بعد.</td>
+              <td colspan="9" class="empty-cell">لا يوجد لاعبون مسجلون بعد.</td>
             </tr>
           </tbody>
         </table>
@@ -128,6 +139,7 @@
         <tr>
           <th>الترتيب</th>
           <th>اللاعب</th>
+          <th>الحالة</th>
           <th>أعلى نقاط الثعبان</th>
         </tr>
       </thead>
@@ -145,11 +157,18 @@
             <strong>{{ s.username }}</strong>
             {% if s.role_badge %}<span class="role-chip {{ 'role-gold' if s.role_is_gold else 'role-mod' }}">{{ s.role_badge }}</span>{% endif %}
           </td>
+          <td>
+            {% if s.is_online %}
+              <span class="lb-status-pill is-online"><span class="lb-status-dot"></span>متصل</span>
+            {% else %}
+              <span class="lb-status-pill is-offline"><span class="lb-status-dot"></span>غير متصل</span>
+            {% endif %}
+          </td>
           <td class="gold bold">🐍 {{ s.best_score }}</td>
         </tr>
         {% else %}
         <tr>
-          <td colspan="3" class="empty-cell">لا توجد نقاط مسجلة في ثعبان النوكيا بعد.</td>
+          <td colspan="4" class="empty-cell">لا توجد نقاط مسجلة في ثعبان النوكيا بعد.</td>
         </tr>
         {% endfor %}
       </tbody>

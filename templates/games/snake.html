@@ -1,15 +1,17 @@
 {% extends "base.html" %}
 {% block title %}ثعبان النوكيا الكلاسيكي - Nokia Snake{% endblock %}
+{% block body_class %}page-snake{% endblock %}
 
 {% block content %}
 <div class="chess-topbar-strip snake-top-strip">
   <div class="chess-room-badges">
-    <a href="{{ url_for('choose_game') }}" class="btn btn-outline btn-sm">⬅ كل الألعاب</a>
-    <span class="badge badge-ok">📱 نوكيا بالعرض</span>
+    <a href="{{ url_for('choose_game') }}" class="btn btn-outline btn-xs">⬅ الألعاب</a>
+    <span class="badge badge-ok snake-desktop-only">📱 نوكيا بالعرض</span>
   </div>
   <div class="chess-top-actions">
-    <button type="button" id="snake-rotate-btn" class="btn btn-outline btn-sm">🔄 الشاشة على الجنب</button>
-    <span class="badge badge-points">أفضل رقم لك: <strong id="snake-my-best">{{ my_best }}</strong></span>
+    <button type="button" id="snake-board-toggle-btn" class="btn btn-outline btn-xs snake-mobile-only">🏆 الصدارة</button>
+    <button type="button" id="snake-rotate-btn" class="btn btn-outline btn-xs">🔄 تدوير</button>
+    <span class="badge badge-points snake-best-badge">⭐ <strong id="snake-my-best">{{ my_best }}</strong></span>
   </div>
 </div>
 
@@ -31,7 +33,9 @@
             <span id="snake-bot-score-wrap" class="hidden">🤖 البوت: <strong id="snake-bot-score">0</strong></span>
             <span id="snake-status-lbl">جاهز</span>
           </div>
-          <canvas id="snake-canvas" width="480" height="280"></canvas>
+          <div class="nokia-canvas-box">
+            <canvas id="snake-canvas" width="480" height="280"></canvas>
+          </div>
         </div>
 
         <div class="nokia-controls-row">
@@ -76,34 +80,39 @@
     </div>
   </section>
 
-  <section class="card">
-    <div class="section-head" style="margin-bottom:0.65rem;">
-      <h2 style="margin:0;">🏆 متصدرو ثعبان النوكيا</h2>
-      {% if is_admin_user %}
-        <a href="{{ url_for('admin_dashboard', tab='snake') }}" class="btn btn-outline btn-xs">🛠️ تحكم (Admin)</a>
-      {% endif %}
-    </div>
-    <div class="table-wrap">
-      <table class="data-table">
-        <thead>
-          <tr>
-            <th>#</th>
-            <th>اللاعب</th>
-            <th>أعلى نقاط</th>
-          </tr>
-        </thead>
-        <tbody id="snake-board-body">
-          {% for row in top_scores %}
-          <tr>
-            <td>{{ loop.index }}</td>
-            <td><strong>{{ row['username'] }}</strong></td>
-            <td class="gold bold">{{ row['best_score'] }}</td>
-          </tr>
-          {% else %}
-          <tr><td colspan="3" class="empty-cell">كن أول من يسجل رقماً قياسياً!</td></tr>
-          {% endfor %}
-        </tbody>
-      </table>
+  <section class="card snake-board-card" id="snake-board-card">
+    <div class="snake-board-inner">
+      <div class="section-head" style="margin-bottom:0.65rem;">
+        <h2 style="margin:0;">🏆 متصدرو ثعبان النوكيا</h2>
+        <div class="inline-form">
+          {% if is_admin_user %}
+            <a href="{{ url_for('admin_dashboard', tab='snake') }}" class="btn btn-outline btn-xs">🛠️ تحكم (Admin)</a>
+          {% endif %}
+          <button type="button" id="snake-board-close-btn" class="btn btn-outline btn-xs snake-mobile-only">✖</button>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>اللاعب</th>
+              <th>أعلى نقاط</th>
+            </tr>
+          </thead>
+          <tbody id="snake-board-body">
+            {% for row in top_scores %}
+            <tr>
+              <td>{{ loop.index }}</td>
+              <td><strong>{{ row['username'] }}</strong></td>
+              <td class="gold bold">{{ row['best_score'] }}</td>
+            </tr>
+            {% else %}
+            <tr><td colspan="3" class="empty-cell">كن أول من يسجل رقماً قياسياً!</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
     </div>
   </section>
 </div>

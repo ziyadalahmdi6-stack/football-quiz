@@ -12,7 +12,7 @@
   <link rel="manifest" href="{{ url_for('static', filename='manifest.json', v=asset_ver) }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css', v=asset_ver) }}">
 </head>
-<body>
+<body class="{% block body_class %}{% endblock %}">
   <!-- Animated Moving Ambient Background -->
   <div class="animated-bg" aria-hidden="true">
     <div class="bg-orb orb-1"></div>
@@ -69,7 +69,9 @@
         {% endif %}
         <a href="{{ url_for('leaderboard') }}" class="nav-link {% if request.endpoint == 'leaderboard' %}active{% endif %}">المتصدرون</a>
         <a href="{{ url_for('reviews_page') }}" class="nav-link {% if request.endpoint == 'reviews_page' %}active{% endif %}">⭐ تقييم التطبيق</a>
-        <a href="{{ url_for('support_page') }}" class="nav-link {% if request.endpoint == 'support_page' %}active{% endif %}">⚙️ الإعدادات</a>
+        {% if g.user %}
+          <a href="{{ url_for('support_page') }}" class="nav-link {% if request.endpoint == 'support_page' %}active{% endif %}">⚙️ الإعدادات</a>
+        {% endif %}
         {% if is_admin_user or not g.user %}
           <a href="{{ url_for('admin_dashboard') }}" class="nav-link {% if request.endpoint in ('admin_dashboard', 'admin_login') %}active{% endif %}">🛡️ Admin</a>
         {% endif %}
@@ -129,9 +131,11 @@
     <a href="{{ url_for('reviews_page') }}" class="mnav-item {% if request.endpoint == 'reviews_page' %}active{% endif %}">
       <span class="mnav-ico">⭐</span><span>التقييم</span>
     </a>
-    <a href="{{ url_for('support_page') }}" class="mnav-item {% if request.endpoint == 'support_page' %}active{% endif %}">
-      <span class="mnav-ico">⚙️</span><span>الإعدادات</span>
-    </a>
+    {% if g.user %}
+      <a href="{{ url_for('support_page') }}" class="mnav-item {% if request.endpoint == 'support_page' %}active{% endif %}">
+        <span class="mnav-ico">⚙️</span><span>الإعدادات</span>
+      </a>
+    {% endif %}
     {% if is_admin_user %}
       <a href="{{ url_for('admin_dashboard') }}" class="mnav-item {% if request.endpoint in ('admin_dashboard', 'admin_login') %}active{% endif %}">
         <span class="mnav-ico">🛡️</span><span>Admin</span>
